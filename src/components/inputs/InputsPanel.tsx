@@ -39,7 +39,7 @@ export function InputsPanel({ calc }: { calc: Calculator }) {
           <SelectField label="Energy label" info="property.energyLabel" value={property.energyLabel} options={ENERGY_LABEL_OPTIONS} onChange={(v) => update('property', { energyLabel: v })} hint={['E', 'F', 'G'].includes(property.energyLabel) ? 'Budget for insulation work.' : undefined} />
           <NumberField label="WOZ value" info="property.woz" labelNl="WOZ-waarde" unit="euro" {...bind('property', 'wozValue')} hint="Drives OZB, water board tax and the eigenwoningforfait." />
         </div>
-        <NumberField label="Expected value growth" info="property.appreciation" unit="percent" decimals={1} {...bind('property', 'appreciationPct')} slider={{ min: -3, max: 6, step: 0.5 }} hint="Per year. Used only for the equity projection." />
+        <NumberField label="Expected value growth" info="property.appreciation" unit="percent" decimals={1} {...bind('property', 'appreciationPct')} slider={{ min: -3, max: 6, step: 0.5 }} hint="Per year. Used for the equity projection and the buy versus rent break-even." />
       </InputSection>
 
       <InputSection title="Mortgage" subtitle="Loan, own contribution and rate" defaultOpen>
