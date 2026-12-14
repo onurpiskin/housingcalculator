@@ -95,19 +95,22 @@ const CATEGORY_META: Record<RunningCategory | 'mortgage', { label: string; color
 export function MonthlyCard({ result: r }: { result: CalculationResult }) {
   const [period, setPeriod] = useState<'month' | 'year'>('month')
   const f = period === 'month' ? 1 : 12
+  const y1 = r.years[0]
+  const mortgage = period === 'month' ? r.firstMonth.net : y1.netPayment
+  const total = mortgage + r.runningMonthlyTotal * f
 
   const byCategory = new Map<string, number>()
-  byCategory.set('mortgage', Math.max(r.firstMonth.net, 0))
-  for (const i of r.runningItems) byCategory.set(i.category, (byCategory.get(i.category) ?? 0) + i.monthly)
+  byCategory.set('mortgage', mortgage)
+  for (const i of r.runningItems) byCategory.set(i.category, (byCategory.get(i.category) ?? 0) + i.monthly * f)
   const data = [...byCategory.entries()]
     .filter(([, v]) => v > 0.005)
-    .map(([k, v]) => ({ key: k, name: CATEGORY_META[k as keyof typeof CATEGORY_META].label, value: v * f, color: CATEGORY_META[k as keyof typeof CATEGORY_META].color }))
+    .map(([k, v]) => ({ key: k, name: CATEGORY_META[k as keyof typeof CATEGORY_META].label, value: v, color: CATEGORY_META[k as keyof typeof CATEGORY_META].color }))
 
   return (
     <Card
       eyebrow="Monthly costs"
       title="What owning it costs"
-      subtitle="Year 1 figures. Yearly bills are converted to a monthly equivalent."
+      subtitle="Compare month 1 with the full first year. Yearly bills are spread over 12 months in the monthly view."
       actions={
         <Segmented
           size="sm"
@@ -135,7 +138,7 @@ export function MonthlyCard({ result: r }: { result: CalculationResult }) {
           </ResponsiveContainer>
           <div className="donut__center">
             <div className="donut__label">Total per {period}</div>
-            <div className="donut__value">{formatEuro(r.totalMonthly * f, 0)}</div>
+            <div className="donut__value">{formatEuro(total, 0)}</div>
           </div>
         </div>
         <ul className="legend legend--list">
@@ -144,7 +147,7 @@ export function MonthlyCard({ result: r }: { result: CalculationResult }) {
               <i style={{ background: d.color }} />
               <span><Term info={CATEGORY_INFO[d.key]}>{d.name}</Term></span>
               <span className="num">{formatEuro(d.value, 0)}</span>
-              <span className="muted num">{formatPercent(d.value / (r.totalMonthly * f || 1), 0)}</span>
+              <span className="muted num">{formatPercent(d.value / (total || 1), 0)}</span>
             </li>
           ))}
         </ul>
@@ -153,17 +156,17 @@ export function MonthlyCard({ result: r }: { result: CalculationResult }) {
       <table className="table">
         <thead>
           <tr>
-            <th>Mortgage (month 1)</th>
-            <th className="num">Per month</th>
-            <th className="num">Per year</th>
+            <th>Mortgage</th>
+            <th className="num">Month 1</th>
+            <th className="num">Year 1</th>
           </tr>
         </thead>
         <tbody>
-          <tr><td><Term info="m.interest">Interest</Term></td><td className="num">{formatEuro(r.firstMonth.interest)}</td><td className="num">{formatEuro(r.firstMonth.interest * 12)}</td></tr>
-          <tr><td><Term info="m.principal">Principal repayment</Term></td><td className="num">{formatEuro(r.firstMonth.principal)}</td><td className="num">{formatEuro(r.firstMonth.principal * 12)}</td></tr>
-          <tr className="row-strong"><td><Term info="m.gross">Gross mortgage payment</Term></td><td className="num">{formatEuro(r.firstMonth.gross)}</td><td className="num">{formatEuro(r.firstMonth.gross * 12)}</td></tr>
-          <tr className="row-positive"><td><Term info="m.taxBenefit">Estimated tax benefit</Term><span className="nl">Hypotheekrenteaftrek</span></td><td className="num">− {formatEuro(r.firstMonth.taxBenefit)}</td><td className="num">− {formatEuro(r.firstMonth.taxBenefit * 12)}</td></tr>
-          <tr className="row-strong"><td><Term info="m.net">Net mortgage payment</Term></td><td className="num">{formatEuro(r.firstMonth.net)}</td><td className="num">{formatEuro(r.firstMonth.net * 12)}</td></tr>
+          <tr><td><Term info="m.interest">Interest</Term></td><td className="num">{formatEuro(r.firstMonth.interest)}</td><td className="num">{formatEuro(y1.interest)}</td></tr>
+          <tr><td><Term info="m.principal">Principal repayment</Term></td><td className="num">{formatEuro(r.firstMonth.principal)}</td><td className="num">{formatEuro(y1.principal)}</td></tr>
+          <tr className="row-strong"><td><Term info="m.gross">Gross mortgage payment</Term></td><td className="num">{formatEuro(r.firstMonth.gross)}</td><td className="num">{formatEuro(y1.payment)}</td></tr>
+          <tr><td><Term info="m.taxBenefit">Estimated tax adjustment</Term></td><td className="num">{formatEuro(-r.firstMonth.taxBenefit || 0)}</td><td className="num">{formatEuro(-y1.taxBenefit || 0)}</td></tr>
+          <tr className="row-strong"><td><Term info="m.net">Net mortgage payment</Term></td><td className="num">{formatEuro(r.firstMonth.net)}</td><td className="num">{formatEuro(y1.netPayment)}</td></tr>
         </tbody>
         <thead>
           <tr>
@@ -188,7 +191,7 @@ export function MonthlyCard({ result: r }: { result: CalculationResult }) {
           <tr>
             <td><Term info="kpi.totalMonthly">Total cost of ownership</Term></td>
             <td className="num">{formatEuro(r.totalMonthly)}</td>
-            <td className="num">{formatEuro(r.totalMonthly * 12)}</td>
+            <td className="num">{formatEuro(y1.netPayment + r.runningMonthlyTotal * 12)}</td>
           </tr>
         </tfoot>
       </table>

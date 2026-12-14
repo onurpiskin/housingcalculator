@@ -26,6 +26,7 @@ export function buildPdf(inputs: Inputs, result: CalculationResult, config: TaxC
   const deal = evaluateDeal(inputs, result, roi)
   const pageWidth = doc.internal.pageSize.getWidth()
   const margin = 40
+  const y1 = result.years[0]
 
   doc.setFillColor(...NAVY)
   doc.rect(0, 0, pageWidth, 96, 'F')
@@ -119,12 +120,16 @@ export function buildPdf(inputs: Inputs, result: CalculationResult, config: TaxC
   autoTable(doc, {
     ...common,
     startY: y(),
-    head: [['Monthly running costs', 'Per month', 'Per year']],
+    head: [['Housing payments', 'Month 1', 'Year 1']],
     columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' } },
     body: [
-      ['Net mortgage payment', eur(result.firstMonth.net), eur(result.firstMonth.net * 12)],
+      ['Mortgage interest', eur(result.firstMonth.interest), eur(y1.interest)],
+      ['Principal repaid', eur(result.firstMonth.principal), eur(y1.principal)],
+      ['Gross bank payment', eur(result.firstMonth.gross), eur(y1.payment)],
+      ['Estimated tax adjustment', eur(-result.firstMonth.taxBenefit || 0), eur(-y1.taxBenefit || 0)],
+      ['Net mortgage payment', eur(result.firstMonth.net), eur(y1.netPayment)],
       ...result.runningItems.map((i) => [pdfText(i.label), eur(i.monthly), eur(i.annual)]),
-      ['Total', eur(result.totalMonthly), eur(result.totalMonthly * 12)],
+      ['Total', eur(result.totalMonthly), eur(y1.netPayment + result.runningMonthlyTotal * 12)],
     ],
     didParseCell: boldLastRow,
   })
@@ -167,6 +172,7 @@ export function buildPdf(inputs: Inputs, result: CalculationResult, config: TaxC
       ['After mortgage payoff', 'Zero mortgage payment and interest deduction. Existing forfait/Hillen and deductible canon assumptions continue with current rules held constant, not future tax law.'],
       ['Rent / yearly increase / savings return / selling costs', pdfText(`${eur(inputs.roi.rentPerMonth, 0)}/month; ${formatNumber(inputs.roi.rentIncreasePct, 1)}%; ${formatNumber(inputs.roi.investReturnPct, 1)}%; ${formatNumber(inputs.roi.sellingCostPct, 1)}%`)],
       ['Buy-versus-rent timing', 'Annual spending differences invested using the existing mid-year convention, including major works. Only works within the selected horizon affect break-even.'],
+      ['Mortgage in buy-versus-rent', 'Includes interest and principal less the estimated tax benefit. Interest is a financing cost; principal reduces the remaining loan at sale. The scheduled rate after the fixed period is included.'],
       [`Buying advantage after ${forecast.horizon} years`, eur(roi.years.at(-1)?.advantage ?? 0)],
     ],
   })

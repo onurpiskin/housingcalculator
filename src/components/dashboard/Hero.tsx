@@ -23,10 +23,11 @@ export function Hero({ calc }: { calc: Calculator }) {
       sub: `${formatPercent(r.ltv, 0)} loan-to-value · indicative max ${formatEuro(Math.min(r.affordability.maxByIncome, r.affordability.maxByValue), 0)}`,
     },
     {
-      label: 'Net mortgage per month',
-      info: 'kpi.netMonthly' as const,
-      value: formatEuro(r.firstMonth.net, 0),
-      sub: `${formatEuro(r.firstMonth.gross, 0)} gross − ${formatEuro(r.firstMonth.taxBenefit, 0)} est. tax benefit`,
+      label: 'Mortgage repayment in month 1',
+      info: 'm.gross' as const,
+      value: formatEuro(r.firstMonth.gross, 0),
+      sub: `${formatEuro(r.firstMonth.interest, 0)} interest + ${formatEuro(r.firstMonth.principal, 0)} principal. ${formatEuro(r.firstMonth.net, 0)} after estimated tax.`,
+      href: '#mortgage-schedule',
     },
     {
       label: 'Total monthly cost',
@@ -85,6 +86,7 @@ export function Hero({ calc }: { calc: Calculator }) {
               </div>
               <div className="kpi__value">{k.value}</div>
               <div className="kpi__sub">{k.sub}</div>
+              {k.href && <a className="kpi__sub" href={k.href}>View the monthly schedule</a>}
             </div>
           ))}
           <div className="kpi kpi--wide">

@@ -265,6 +265,33 @@ describe('buy versus rent break-even', () => {
     expect(x.unrecoverable.interestAfterTax).toBeCloseTo((y1.interest - y1.taxBenefit) / 12, 6)
     expect(x.unrecoverable.owner).toBeCloseTo(x.unrecoverable.interestAfterTax + x.unrecoverable.ownerOnlyCosts + x.unrecoverable.opportunityCost, 6)
   })
+
+  it('reconciles the monthly interest, principal and tax breakdown with ROI cash flow', () => {
+    const { r, x } = roiFor((i) => {
+      i.mortgage.type = 'linear'
+      i.forecast.items = [{ id: 'one', kind: 'repair', name: '', year: 1, ownerShare: 1_200 }]
+    })
+    const m = x.monthlyCashFlow
+    expect(m.grossInterest).toBeCloseTo(r.years[0].interest / 12, 6)
+    expect(m.grossInterest).toBeLessThan(r.firstMonth.interest)
+    expect(m.principal).toBeCloseTo(r.years[0].principal / 12, 6)
+    expect(m.taxBenefit).toBeCloseTo(r.tax.monthlyBenefitYear1, 6)
+    expect(m.owner).toBeCloseTo(m.grossInterest + m.principal - m.taxBenefit + m.runningCosts, 6)
+    expect(x.years[0].ownerOutflow).toBeCloseTo(m.owner * 12 + 1_200, 6)
+  })
+
+  it('includes a higher rate after the fixed period in break-even cash flow, without counting interest twice', () => {
+    const base = roiFor()
+    const raised = roiFor((i) => { i.mortgage.rateAfterFixedPct = 7 })
+    const yearOfReset = raised.i.mortgage.fixedPeriodYears
+    expect(raised.x.years[yearOfReset - 1]).toEqual(base.x.years[yearOfReset - 1])
+    const before = base.r.years[yearOfReset]
+    const after = raised.r.years[yearOfReset]
+    expect(after.interest).toBeGreaterThan(before.interest)
+    expect(raised.x.years[yearOfReset].ownerOutflow - base.x.years[yearOfReset].ownerOutflow)
+      .toBeCloseTo(after.payment - before.payment - (after.taxBenefit - before.taxBenefit), 6)
+    expect(raised.x.years[yearOfReset].advantage).toBeLessThan(base.x.years[yearOfReset].advantage)
+  })
 })
 
 describe('deal check', () => {

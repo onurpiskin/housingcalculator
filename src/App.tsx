@@ -87,7 +87,7 @@ export default function App() {
                 <OwnershipForecast calc={calc} />
                 <RoiCard calc={calc} />
                 <CompareCard inputs={calc.safeInputs} config={calc.config} />
-                <AmortizationCard result={r} />
+                <AmortizationCard result={calc.result} fixedPeriodYears={calc.safeInputs.mortgage.fixedPeriodYears} />
                 <AssumptionsPanel calc={calc} />
               </div>
             </div>

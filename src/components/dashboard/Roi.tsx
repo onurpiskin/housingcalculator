@@ -17,7 +17,7 @@ type RoiKey = keyof Inputs['roi']
 
 export function RoiCard({ calc }: { calc: Calculator }) {
   const { inputs, errors, update, safeInputs, config } = calc
-  const r = calc.deferredResult
+  const r = calc.result
   const roi = useMemo(() => calculateRoi(safeInputs, r), [safeInputs, r])
   const forecast = calculateForecast(safeInputs, r)
 
@@ -47,6 +47,8 @@ export function RoiCard({ calc }: { calc: Calculator }) {
   const y10 = roi.years[Math.min(9, roi.years.length - 1)]
   const last = roi.years.at(-1)
   const u = roi.unrecoverable
+  const cash = roi.monthlyCashFlow
+  const monthlyGap = cash.owner - cash.renter
   const years = (v: number) => `${formatNumber(v, 1)} ${v === 1 ? 'year' : 'years'}`
 
   return (
@@ -82,6 +84,40 @@ export function RoiCard({ calc }: { calc: Calculator }) {
             ? `From ${beRow.calendarYear}, buying stays ahead through the selected ${roi.years.length}-year horizon. If you might move sooner, renting is likely cheaper.`
             : 'Buying does not stay ahead through the selected horizon. Check the rent, planned works, value growth and return on savings.'}
         </div>
+        {roi.breakEvenExact !== null && (
+          <div className="roi-verdict__sub">
+            About {Math.max(1, Math.round(roi.breakEvenExact * 12))} months, estimated between annual projection points.
+          </div>
+        )}
+      </div>
+
+      <div className="chart-block">
+        <h3 className="chart-title"><Term info="roi.monthlyCashFlow">How mortgage interest enters break-even</Term></h3>
+        <p className="note">
+          The full bank payment is counted in buying cash flow. Interest is a financing cost. Principal is also paid in cash,
+          but it lowers the loan balance and increases equity. The interest rate after the fixed period is included too.
+          {' '}<a href="#mortgage-schedule">See monthly mortgage repayments</a>.
+        </p>
+        <div className="table-scroll">
+          <table className="table table--compact">
+            <thead>
+              <tr><th scope="col">Regular cash flow</th><th scope="col" className="num">Year-1 monthly average</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Mortgage interest</td><td className="num">{formatEuro(cash.grossInterest)}</td></tr>
+              <tr><td>Principal repaid (builds equity)</td><td className="num">{formatEuro(cash.principal)}</td></tr>
+              <tr><td>Estimated tax adjustment</td><td className="num">{formatEuro(-cash.taxBenefit || 0)}</td></tr>
+              <tr><td>Owner-only running costs and ground lease</td><td className="num">{formatEuro(cash.runningCosts)}</td></tr>
+              <tr className="row-strong"><td>Total if buying</td><td className="num">{formatEuro(cash.owner)}</td></tr>
+              <tr><td>Comparable rent</td><td className="num">{formatEuro(cash.renter)}</td></tr>
+              <tr className="row-strong"><td>Buying minus renting</td><td className="num">{formatEuro(monthlyGap)}</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="note">
+          Excludes upfront cash, one-off major works and costs you pay either way. Upfront cash and major works
+          still count in break-even. A negative tax adjustment reduces the estimated cost; it does not lower your bank debit.
+        </p>
       </div>
 
       <div className="stat-row stat-row--3">

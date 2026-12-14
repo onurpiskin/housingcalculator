@@ -2023,7 +2023,8 @@ select.field__input {
     margin: 0;
   }
 }
-#ownership-forecast { scroll-margin-top: 90px; }
+#ownership-forecast,
+#mortgage-schedule { scroll-margin-top: 90px; }
 
 .major-work {
   min-width: 0;

@@ -235,13 +235,15 @@ export function CompareCard({ inputs, config }: { inputs: Inputs; config: TaxCon
   )
 }
 
-export function AmortizationCard({ result: r }: { result: CalculationResult }) {
-  const [view, setView] = useState<'year' | 'month'>('year')
+export function AmortizationCard({ result: r, fixedPeriodYears }: { result: CalculationResult; fixedPeriodYears: number }) {
+  const [view, setView] = useState<'year' | 'month'>('month')
+  const afterFixed = fixedPeriodYears > 0 ? r.schedule[fixedPeriodYears * 12] : undefined
   return (
     <Card
+      id="mortgage-schedule"
       eyebrow="Amortization schedule"
-      title="How the mortgage develops"
-      subtitle="Tax benefit and equity are estimates."
+      title="Mortgage repayments"
+      subtitle="See how much goes to the bank, how much pays down the loan, and the estimated cost after tax."
       actions={
         <Segmented
           size="sm"
@@ -255,7 +257,31 @@ export function AmortizationCard({ result: r }: { result: CalculationResult }) {
         />
       }
     >
-      <div className="table-scroll table-scroll--tall">
+      {r.schedule.length > 0 ? (
+        <div className="stat-row stat-row--3">
+          <div className="stat">
+            <div className="stat__label">First bank payment</div>
+            <div className="stat__value">{formatEuro(r.firstMonth.gross)}</div>
+            <div className="stat__sub">{formatEuro(r.firstMonth.principal)} principal + {formatEuro(r.firstMonth.interest)} interest</div>
+          </div>
+          <div className="stat">
+            <div className="stat__label">Estimated net in month 1</div>
+            <div className="stat__value">{formatEuro(r.firstMonth.net)}</div>
+            <div className="stat__sub">After the estimated tax effect, not the bank debit</div>
+          </div>
+          {afterFixed && (
+            <div className="stat">
+              <div className="stat__label">First payment after fixed rate</div>
+              <div className="stat__value">{formatEuro(afterFixed.payment)}</div>
+              <div className="stat__sub">Month {afterFixed.month} at your assumed {formatPercent(afterFixed.rate)} rate</div>
+            </div>
+          )}
+        </div>
+      ) : <p className="note">No mortgage payments in this scenario.</p>}
+      {view === 'month' && r.schedule.length > 0 && (
+        <p className="note">The tax column spreads each year&apos;s estimated tax effect over 12 months. A negative benefit means additional tax.</p>
+      )}
+      {(view === 'year' || r.schedule.length > 0) && <div className="table-scroll table-scroll--tall">
         {view === 'year' ? (
           <table className="table table--schedule">
             <thead>
@@ -294,26 +320,33 @@ export function AmortizationCard({ result: r }: { result: CalculationResult }) {
                 <th className="num"><Term info="sch.payment">Payment</Term></th>
                 <th className="num"><Term info="sch.interest">Interest</Term></th>
                 <th className="num"><Term info="sch.principal">Principal</Term></th>
+                <th className="num"><Term info="sch.taxBenefit">Est. tax benefit</Term></th>
+                <th className="num"><Term info="sch.netPayment">Est. net payment</Term></th>
                 <th className="num"><Term info="sch.balance">Balance</Term></th>
               </tr>
             </thead>
             <tbody>
-              {r.schedule.map((m) => (
-                <tr key={m.month}>
-                  <td>
-                    {formatNumber(m.month)} <span className="muted">· yr {m.year}</span>
-                  </td>
-                  <td className="num">{formatPercent(m.rate)}</td>
-                  <td className="num">{formatEuro(m.payment)}</td>
-                  <td className="num">{formatEuro(m.interest)}</td>
-                  <td className="num">{formatEuro(m.principal)}</td>
-                  <td className="num">{formatEuro(m.balance)}</td>
-                </tr>
-              ))}
+              {r.schedule.map((m) => {
+                const benefit = r.years[m.year - 1].taxBenefit / 12
+                return (
+                  <tr key={m.month} className={m.month === afterFixed?.month ? 'row-strong' : undefined}>
+                    <td>
+                      {formatNumber(m.month)} <span className="muted">· yr {m.year}</span>
+                    </td>
+                    <td className="num">{formatPercent(m.rate)}</td>
+                    <td className="num">{formatEuro(m.payment)}</td>
+                    <td className="num">{formatEuro(m.interest)}</td>
+                    <td className="num">{formatEuro(m.principal)}</td>
+                    <td className="num">{formatEuro(benefit)}</td>
+                    <td className="num">{formatEuro(m.payment - benefit)}</td>
+                    <td className="num">{formatEuro(m.balance)}</td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         )}
-      </div>
+      </div>}
     </Card>
   )
 }

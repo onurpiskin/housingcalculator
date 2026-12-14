@@ -884,7 +884,7 @@ const ENTRIES = {
       calc: [
         `Day 1, if you sold right away: ${e0(r.price)} − ${pc(i.roi.sellingCostPct / 100, 1)} selling costs − ${e0(r.mortgage)} mortgage = ${e0(x.start.ownerNetWorth)}`,
         `Renter keeps the cash instead: ${e0(r.totalCashRequired)}. Starting gap: ${e0(x.start.advantage)}`,
-        'Each year: owner pays net mortgage + owner-only costs + major works due that year, renter pays rent. Whoever pays less invests the difference, using a mid-year convention.',
+        'Each year: owner pays mortgage interest and principal less the estimated tax benefit, plus owner-only costs and major works. Principal reduces the remaining loan at sale. Whoever spends less invests the difference.',
         at === null
           ? `Owning does not stay ahead within ${x.years.length} years with these assumptions.`
           : `Owning is ahead from year ${at} (${x.years[at - 1].calendarYear}), about ${formatNumber(x.breakEvenExact ?? at, 1)} years after buying.`,
@@ -906,6 +906,18 @@ const ENTRIES = {
             `Advantage: ${e0(y.advantage)}`,
           ]
         : undefined,
+    }
+  },
+  'roi.monthlyCashFlow': ({ i, r }) => {
+    const m = calculateRoi(i, r).monthlyCashFlow
+    return {
+      title: 'Regular buying versus renting cash flow',
+      what: 'These are monthly averages from the first year of the annual break-even model. They exclude one-off payments and living costs paid by both households.',
+      why: 'Interest is a financing cost. Principal is a bank payment but it also lowers the remaining loan, so it increases net sale proceeds. The model uses the mortgage schedule, including the assumed rate after the fixed period.',
+      calc: [
+        `Interest ${eu(m.grossInterest)} + principal ${eu(m.principal)} − estimated tax benefit ${eu(m.taxBenefit)} + owner-only costs ${eu(m.runningCosts)} = ${eu(m.owner)}.`,
+        `Buying ${eu(m.owner)} − rent ${eu(m.renter)} = ${eu(m.owner - m.renter)} per month on average in year 1.`,
+      ],
     }
   },
   'roi.advantageEnd': ({ i, r }) => {

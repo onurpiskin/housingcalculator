@@ -33,6 +33,15 @@ export interface RoiResult {
   breakEvenExact: number | null
   /** First year in which selling returns at least the upfront cash. */
   cashBackYear: number | null
+  /** Year-1 cash flow (monthly averages), excluding costs also paid by renters. */
+  monthlyCashFlow: {
+    grossInterest: number
+    principal: number
+    taxBenefit: number
+    runningCosts: number
+    owner: number
+    renter: number
+  }
   /** Year-1 monthly costs you never get back. One-time purchase costs and value growth are shown separately. */
   unrecoverable: {
     owner: number
@@ -103,7 +112,7 @@ export function calculateRoi(inputs: Inputs, r: CalculationResult): RoiResult {
 
   const cashBackYear = years.find((y) => y.netSaleProceeds >= r.totalCashRequired)?.year ?? null
 
-  const y1 = r.years[0]
+  const y1 = forecast.years[0]
   const interestAfterTax = y1 ? (y1.interest - y1.taxBenefit) / 12 : 0
   const ownerOnlyCosts = (ownerOnlyRunningYear1 + (y1?.groundLease ?? 0)) / 12
   const opportunityCost = (r.downPayment * ret) / 12
@@ -118,6 +127,14 @@ export function calculateRoi(inputs: Inputs, r: CalculationResult): RoiResult {
     breakEvenYear,
     breakEvenExact,
     cashBackYear,
+    monthlyCashFlow: {
+      grossInterest: (y1?.interest ?? 0) / 12,
+      principal: (y1?.principal ?? 0) / 12,
+      taxBenefit: (y1?.taxBenefit ?? 0) / 12,
+      runningCosts: ownerOnlyCosts,
+      owner: (y1?.baselineOwnerOutflow ?? 0) / 12,
+      renter: roi.rentPerMonth,
+    },
     unrecoverable: {
       owner: interestAfterTax + ownerOnlyCosts + opportunityCost + majorWorks,
       interestAfterTax,

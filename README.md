@@ -26,6 +26,7 @@ An apartment purchase calculator for the Netherlands, with Amsterdam-specific co
 - After payoff, the forecast has zero mortgage payment and interest deduction. Canon follows the existing lease settings. Existing forfait/Hillen and deductible canon assumptions continue with current rules held constant. Owner-only running costs inflate; shared living costs stay at today's prices and canon is uninflated. The mortgage-term overview keeps routine costs at today's prices and adds projected works within that term. PDF export includes forecast inputs, totals and yearly cash flow. These are scenarios, not appraisals, guaranteed bills or predictions of future tax law.
 - Scenario comparison by price, interest rate or own contribution.
 - Yearly and monthly amortization schedule.
+- The buying-versus-renting comparison shows how interest, principal, estimated tax and owner-only costs enter the cash flow. The monthly repayment schedule shows the actual gross payment under the entered terms, the interest/principal split, an estimated net payment and the first payment after the fixed period.
 - PDF export, named saved calculations, automatic persistence and reset (all in localStorage).
 - Every legal rate and limit is editable under "Rules and assumptions".
 - Two pages in the top bar: Calculator and Deal check (`#/calculator`, `#/deal`). Both share the same inputs and saved state.
