@@ -55,6 +55,16 @@ npm run build    # type-check and build to dist/
 npm run lint
 ```
 
+## Deployment
+
+`.github/workflows/deploy-pages.yml` builds, tests and deploys to GitHub Pages on every push to `main`. GitHub Free serves Pages only from public repositories, so the workflow skips while the repo is private. To publish:
+
+1. Make the repository public (Settings → General → Change visibility).
+2. Under Settings → Pages, set Source to "GitHub Actions".
+3. Run the workflow (Actions → Deploy to GitHub Pages → Run workflow) or push to `main`.
+
+The site is then at `https://<owner>.github.io/housingcalculator/`. For other hosts, `npm run build` and serve `dist/`. Set `BASE_PATH` when serving from a subpath.
+
 ## Structure
 
 ```
