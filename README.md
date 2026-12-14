@@ -1,2 +1,69 @@
-# housingcalculator
-Interactive Netherlands apartment purchase and mortgage calculator with Amsterdam-specific costs
+# Huisrekenaar
+
+An apartment purchase calculator for the Netherlands, with Amsterdam-specific costs. Enter a price and see:
+
+1. The cash you need upfront (own contribution plus purchase costs).
+2. The mortgage you need, with an indicative maximum based on value and income.
+3. Your own contribution toward the price.
+4. Gross and net monthly mortgage payments.
+5. The estimated mortgage interest deduction (hypotheekrenteaftrek).
+6. The total monthly cost of owning the home.
+7. What you spend over the full mortgage term.
+
+## Features
+
+- Real-time calculation with inputs and sliders for price, own contribution and interest rate.
+- Annuity and linear mortgages, a fixed-rate period and an expected rate after it.
+- One-time costs: transfer tax (2%, 0% starter exemption, 8% other homes), notary, Kadaster, advice, valuation, inspection, buyer's agent, NHG and bank guarantee.
+- Running costs: VvE, OZB, waste and sewer levies, AGV water board, insurance, maintenance, utilities and internet. Annual amounts show a monthly equivalent.
+- Ground lease (erfpacht): freehold, perpetually bought off, bought off until a year, or annual canon. The canon is included in projections and the tax estimate.
+- Tax estimate: interest minus eigenwoningforfait, capped deduction rate, the 30-year limit and the Hillen phase-out.
+- Dashboard with donut, balance and equity, and interest versus principal charts.
+- Scenario comparison by price, interest rate or own contribution.
+- Yearly and monthly amortization schedule.
+- PDF export, named saved calculations, automatic persistence and reset (all in localStorage).
+- Every legal rate and limit is editable under "Rules and assumptions".
+
+## Rules used (2026)
+
+| Rule | Value | Source |
+|---|---|---|
+| Transfer tax, owner-occupied | 2% | [Belastingdienst](https://www.belastingdienst.nl/wps/wcm/connect/nl/koopwoning/content/overdrachtsbelasting-betalen) |
+| Starter exemption | 0% for ages 18 to 34, first use, price up to € 555.000 | [BWBR0053362](https://wetten.overheid.nl/BWBR0053362/) |
+| Transfer tax, other homes | 8% | [Belastingdienst](https://www.belastingdienst.nl/wps/wcm/connect/nl/koopwoning/content/overdrachtsbelasting-betalen) |
+| Box 1 brackets | 35,75% to € 38.883, 37,56% to € 78.426, then 49,50% | [Belastingdienst](https://www.belastingdienst.nl/wps/wcm/connect/nl/koopwoning/content/hypotheekrenteaftrek) |
+| Maximum deduction rate | 37,56% | [Belastingdienst](https://www.belastingdienst.nl/wps/wcm/connect/nl/koopwoning/content/hypotheekrenteaftrek) |
+| Eigenwoningforfait | 0,35% up to WOZ € 1.350.000, then € 4.725 + 2,35% | [Belastingdienst](https://www.belastingdienst.nl/wps/wcm/connect/nl/koopwoning/content/eigenwoningforfait) |
+| Wet Hillen | 71,867% | [Belastingdienst](https://www.belastingdienst.nl/wps/wcm/connect/nl/koopwoning/content/eigenwoningforfait) |
+| NHG limit and fee | € 470.000, 0,4% | [NHG](https://www.nhg.nl/nhg-actueel/nhg-grens-in-2026-vastgesteld-op-470000/) |
+| Amsterdam OZB (owners) | 0,0527% of WOZ | [amsterdam.nl](https://www.amsterdam.nl/belastingen/) |
+| AGV water board | € 186,85 resident levy, € 278,37 purification (3 units), 0,0177% of WOZ | [Waternet](https://www.waternet.nl/service-en-contact/belastingen/) |
+
+Local tax defaults outside Amsterdam are rough averages. Treat every figure as an estimate. Tax benefits are not guaranteed refunds.
+
+## Development
+
+```bash
+npm install
+npm run dev      # start the dev server
+npm test         # run the calculation tests
+npm run build    # type-check and build to dist/
+npm run lint
+```
+
+## Structure
+
+```
+src/
+  lib/            Pure calculation logic, no React
+    config.ts     2026 rules, city presets and demo defaults
+    mortgage.ts   Annuity and linear schedules
+    tax.ts        Eigenwoningforfait and deduction
+    costs.ts      Transfer tax, NHG, one-time and running costs
+    calculate.ts  Combines everything into one result
+    validate.ts   Field limits, validation and sanitizing
+    storage.ts    localStorage persistence
+    pdf.ts        PDF export (jsPDF)
+  hooks/          useCalculator state hook
+  components/     UI: inputs, dashboard cards and shared controls
+```
