@@ -23,6 +23,7 @@ An apartment purchase calculator for the Netherlands, with Amsterdam-specific co
 - Yearly and monthly amortization schedule.
 - PDF export, named saved calculations, automatic persistence and reset (all in localStorage).
 - Every legal rate and limit is editable under "Rules and assumptions".
+- (i) info tips on terms, inputs and results. Each one explains the term (with the Dutch name), why it matters and how the figure was calculated, using your live numbers.
 
 ## Rules used (2026)
 
@@ -64,6 +65,7 @@ src/
     validate.ts   Field limits, validation and sanitizing
     storage.ts    localStorage persistence
     pdf.ts        PDF export (jsPDF)
+    explanations.ts  Info tip texts and live calculation lines
   hooks/          useCalculator state hook
   components/     UI: inputs, dashboard cards and shared controls
 ```

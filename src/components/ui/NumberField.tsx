@@ -1,5 +1,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import { formatNumber, parseNumber } from '../../lib/format'
+import type { InfoKey } from '../../lib/explanations'
+import { InfoTip } from './InfoTip'
 
 type Unit = 'euro' | 'percent' | 'number' | 'year' | 'm2' | 'years'
 
@@ -16,6 +18,7 @@ interface Props {
   /** Shows a monthly equivalent below the field for yearly amounts. */
   perYear?: boolean
   disabled?: boolean
+  info?: InfoKey
 }
 
 const display = (value: number, unit: Unit, decimals: number) => {
@@ -36,6 +39,7 @@ export function NumberField({
   slider,
   perYear,
   disabled,
+  info,
 }: Props) {
   const id = useId()
   // While editing, show exactly what the user typed. Otherwise show the formatted value.
@@ -51,10 +55,13 @@ export function NumberField({
 
   return (
     <div className={`field${error ? ' field--error' : ''}${disabled ? ' field--disabled' : ''}`}>
-      <label htmlFor={id} className="field__label">
-        <span>{label}</span>
+      <div className="field__label">
+        <span className="field__name">
+          <label htmlFor={id}>{label}</label>
+          {info && <InfoTip k={info} />}
+        </span>
         {labelNl && <span className="field__nl">{labelNl}</span>}
-      </label>
+      </div>
       <div className="field__control">
         {prefix && <span className="field__affix">{prefix}</span>}
         <input

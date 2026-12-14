@@ -173,3 +173,51 @@ describe('validation and formatting', () => {
     expect(merged.mortgage.durationYears).toBe(30)
   })
 })
+
+describe('explanations', () => {
+  const ctxFor = (patch: (i: Inputs) => void = () => {}) => {
+    const i = withInputs(patch)
+    return { i, r: calculate(i, cfg), c: cfg }
+  }
+
+  it('returns text for every key, including edge cases', async () => {
+    const { INFO_KEYS, explain } = await import('./explanations')
+    const contexts = [
+      ctxFor(),
+      ctxFor((i) => { i.mortgage.type = 'linear'; i.buyer.ownerOccupied = false }),
+      ctxFor((i) => { i.mortgage.downPayment = i.property.price; i.groundLease.status = 'bought-off-until' }),
+    ]
+    for (const ctx of contexts) {
+      for (const key of INFO_KEYS) {
+        const e = explain(key, ctx)
+        expect(e.title, key).toBeTruthy()
+        expect(e.what, key).toBeTruthy()
+        for (const line of e.calc ?? []) expect(line, key).not.toMatch(/NaN|undefined|Infinity/)
+      }
+    }
+  })
+
+  it('shows calculation lines that match the results', async () => {
+    const { explain } = await import('./explanations')
+    const ctx = ctxFor()
+    const { r } = ctx
+    const has = (key: Parameters<typeof explain>[0], value: number) =>
+      expect(explain(key, ctx).calc!.join('\n')).toContain(formatEuro(value))
+    has('ot.transferTax', r.transferTax.amount)
+    has('kpi.cash', r.totalCashRequired)
+    has('kpi.totalMonthly', r.totalMonthly)
+    has('m.interest', r.firstMonth.interest)
+    has('mortgage.type', r.firstMonth.gross)
+    has('tax.forfait', r.tax.forfaitYear1)
+    has('tax.annual', r.tax.annualBenefitYear1)
+    has('rc.ozb', r.runningItems.find((x) => x.key === 'ozb')!.annual)
+    has('rc.waterBoard', r.runningItems.find((x) => x.key === 'waterBoard')!.annual)
+  })
+
+  it('explains the Hillen case when the forfait exceeds interest', async () => {
+    const { explain } = await import('./explanations')
+    const ctx = ctxFor((i) => { i.mortgage.downPayment = 600_000 })
+    expect(ctx.r.tax.annualBenefitYear1).toBeLessThan(0)
+    expect(explain('tax.annual', ctx).calc!.join(' ')).toContain('Hillen')
+  })
+})

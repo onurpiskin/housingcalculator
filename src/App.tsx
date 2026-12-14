@@ -1,4 +1,6 @@
+import { useMemo } from 'react'
 import { useCalculator } from './hooks/useCalculator'
+import { InfoContext } from './components/ui/infoContext'
 import { Toolbar } from './components/Toolbar'
 import { Hero } from './components/dashboard/Hero'
 import { MonthlyCard, TaxCard, UpfrontCard } from './components/dashboard/Cards'
@@ -10,8 +12,10 @@ export default function App() {
   const calc = useCalculator()
   const r = calc.deferredResult
   const errorCount = Object.keys(calc.errors).length
+  const infoCtx = useMemo(() => ({ i: calc.safeInputs, r: calc.result, c: calc.config }), [calc.safeInputs, calc.result, calc.config])
 
   return (
+    <InfoContext.Provider value={infoCtx}>
     <div className="app">
       <header className="topbar">
         <div className="topbar__inner">
@@ -77,5 +81,6 @@ export default function App() {
         </div>
       </footer>
     </div>
+    </InfoContext.Provider>
   )
 }

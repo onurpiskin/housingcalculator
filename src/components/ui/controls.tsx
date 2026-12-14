@@ -1,4 +1,6 @@
 import { useId, useState, type ReactNode } from 'react'
+import type { InfoKey } from '../../lib/explanations'
+import { InfoTip } from './InfoTip'
 
 export function SelectField<T extends string>({
   label,
@@ -7,6 +9,7 @@ export function SelectField<T extends string>({
   options,
   onChange,
   hint,
+  info,
 }: {
   label: string
   labelNl?: string
@@ -14,14 +17,18 @@ export function SelectField<T extends string>({
   options: readonly { value: T | string; label: string }[]
   onChange: (value: T) => void
   hint?: ReactNode
+  info?: InfoKey
 }) {
   const id = useId()
   return (
     <div className="field">
-      <label htmlFor={id} className="field__label">
-        <span>{label}</span>
+      <div className="field__label">
+        <span className="field__name">
+          <label htmlFor={id}>{label}</label>
+          {info && <InfoTip k={info} />}
+        </span>
         {labelNl && <span className="field__nl">{labelNl}</span>}
-      </label>
+      </div>
       <div className="field__control field__control--select">
         <select id={id} className="field__input" value={value} onChange={(e) => onChange(e.target.value as T)}>
           {options.map((o) => (
@@ -72,15 +79,17 @@ export function Toggle({
   checked,
   onChange,
   hint,
+  info,
 }: {
   label: string
   checked: boolean
   onChange: (checked: boolean) => void
   hint?: ReactNode
+  info?: InfoKey
 }) {
   const id = useId()
   return (
-    <div className="toggle-row">
+    <div className={`toggle-row${info ? ' toggle-row--info' : ''}`}>
       <label htmlFor={id} className="toggle">
         <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
         <span className="toggle__track" aria-hidden="true">
@@ -88,6 +97,7 @@ export function Toggle({
         </span>
         <span className="toggle__label">{label}</span>
       </label>
+      {info && <InfoTip k={info} />}
       {hint && <div className="field__hint toggle__hint">{hint}</div>}
     </div>
   )
@@ -101,7 +111,9 @@ export function Card({
   children,
   className = '',
   id,
+  info,
 }: {
+  info?: InfoKey
   title: string
   eyebrow?: string
   subtitle?: ReactNode
@@ -115,7 +127,10 @@ export function Card({
       <header className="card__header">
         <div>
           {eyebrow && <div className="eyebrow">{eyebrow}</div>}
-          <h2 className="card__title">{title}</h2>
+          <h2 className="card__title">
+            {title}
+            {info && <InfoTip k={info} />}
+          </h2>
           {subtitle && <p className="card__subtitle">{subtitle}</p>}
         </div>
         {actions && <div className="card__actions">{actions}</div>}
@@ -163,7 +178,9 @@ export function Stat({
   value,
   sub,
   tone = 'default',
+  info,
 }: {
+  info?: InfoKey
   label: string
   value: string
   sub?: ReactNode
@@ -171,7 +188,10 @@ export function Stat({
 }) {
   return (
     <div className={`stat stat--${tone}`}>
-      <div className="stat__label">{label}</div>
+      <div className="stat__label">
+        {label}
+        {info && <InfoTip k={info} />}
+      </div>
       <div className="stat__value">{value}</div>
       {sub && <div className="stat__sub">{sub}</div>}
     </div>
@@ -180,4 +200,14 @@ export function Stat({
 
 export function Pill({ tone, children }: { tone: 'green' | 'amber' | 'red' | 'navy'; children: ReactNode }) {
   return <span className={`pill pill--${tone}`}>{children}</span>
+}
+
+/** Text with an (i) tip, for table cells and headings. */
+export function Term({ children, info }: { children: ReactNode; info?: InfoKey }) {
+  return (
+    <span className="term">
+      {children}
+      {info && <InfoTip k={info} />}
+    </span>
+  )
 }

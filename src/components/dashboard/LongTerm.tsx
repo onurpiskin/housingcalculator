@@ -14,9 +14,10 @@ import {
 import type { CalculationResult, Inputs, TaxConfig } from '../../lib/types'
 import { calculate } from '../../lib/calculate'
 import { formatEuro, formatEuroCompact, formatNumber, formatPercent } from '../../lib/format'
-import { Card, Segmented } from '../ui/controls'
+import { Card, Segmented, Term } from '../ui/controls'
 import { NumberField } from '../ui/NumberField'
 import { COLORS } from './colors'
+import type { InfoKey } from '../../lib/explanations'
 
 const euroTooltip = (v: unknown) => formatEuro(Number(v), 0)
 
@@ -35,26 +36,26 @@ export function LongTermCard({ result: r, durationYears }: { result: Calculation
     <Card eyebrow="Long-term overview" title={`Over the full ${durationYears}-year term`} subtitle="Property value uses your growth assumption. Running costs are at today's prices.">
       <div className="stat-row">
         <div className="stat">
-          <div className="stat__label">Total interest</div>
+          <div className="stat__label"><Term info="lt.interest">Total interest</Term></div>
           <div className="stat__value">{formatEuro(r.totals.interest, 0)}</div>
         </div>
         <div className="stat">
-          <div className="stat__label">Total principal repaid</div>
+          <div className="stat__label"><Term info="lt.principal">Total principal repaid</Term></div>
           <div className="stat__value">{formatEuro(r.totals.principal, 0)}</div>
         </div>
         <div className="stat stat--positive">
-          <div className="stat__label">Est. tax benefit</div>
+          <div className="stat__label"><Term info="tax.total">Est. tax benefit</Term></div>
           <div className="stat__value">{formatEuro(r.totals.taxBenefit, 0)}</div>
         </div>
         <div className="stat stat--accent">
-          <div className="stat__label">Total spend</div>
+          <div className="stat__label"><Term info="kpi.totalSpend">Total spend</Term></div>
           <div className="stat__value">{formatEuro(r.totals.totalSpend, 0)}</div>
           <div className="stat__sub">Cash + net payments + running costs</div>
         </div>
       </div>
 
       <div className="chart-block">
-        <h3 className="chart-title">Remaining balance and equity</h3>
+        <h3 className="chart-title"><Term info="lt.balanceEquity">Remaining balance and equity</Term></h3>
         <ResponsiveContainer width="100%" height={260}>
           <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
             <defs>
@@ -85,7 +86,7 @@ export function LongTermCard({ result: r, durationYears }: { result: Calculation
       </div>
 
       <div className="chart-block">
-        <h3 className="chart-title">Where your payments go each year</h3>
+        <h3 className="chart-title"><Term info="lt.split">Where your payments go each year</Term></h3>
         <ResponsiveContainer width="100%" height={240}>
           <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
             <CartesianGrid stroke="#E6E9F0" vertical={false} />
@@ -143,14 +144,14 @@ export function CompareCard({ inputs, config }: { inputs: Inputs; config: TaxCon
   )
   const base = calculate(inputs, config)
 
-  const metrics: { label: string; get: (r: CalculationResult) => number; lowerIsBetter: boolean }[] = [
-    { label: 'Mortgage', get: (r) => r.mortgage, lowerIsBetter: true },
-    { label: 'Cash needed upfront', get: (r) => r.totalCashRequired, lowerIsBetter: true },
-    { label: 'Gross mortgage / month', get: (r) => r.firstMonth.gross, lowerIsBetter: true },
-    { label: 'Net mortgage / month', get: (r) => r.firstMonth.net, lowerIsBetter: true },
-    { label: 'Total monthly cost', get: (r) => r.totalMonthly, lowerIsBetter: true },
-    { label: 'Total interest', get: (r) => r.totals.interest, lowerIsBetter: true },
-    { label: 'Total spend over term', get: (r) => r.totals.totalSpend, lowerIsBetter: true },
+  const metrics: { label: string; info: InfoKey; get: (r: CalculationResult) => number; lowerIsBetter: boolean }[] = [
+    { label: 'Mortgage', info: 'mortgage.amount', get: (r) => r.mortgage, lowerIsBetter: true },
+    { label: 'Cash needed upfront', info: 'kpi.cash', get: (r) => r.totalCashRequired, lowerIsBetter: true },
+    { label: 'Gross mortgage / month', info: 'm.gross', get: (r) => r.firstMonth.gross, lowerIsBetter: true },
+    { label: 'Net mortgage / month', info: 'm.net', get: (r) => r.firstMonth.net, lowerIsBetter: true },
+    { label: 'Total monthly cost', info: 'kpi.totalMonthly', get: (r) => r.totalMonthly, lowerIsBetter: true },
+    { label: 'Total interest', info: 'lt.interest', get: (r) => r.totals.interest, lowerIsBetter: true },
+    { label: 'Total spend over term', info: 'kpi.totalSpend', get: (r) => r.totals.totalSpend, lowerIsBetter: true },
   ]
 
   const setValue = (idx: number, v: number) => {
@@ -162,6 +163,7 @@ export function CompareCard({ inputs, config }: { inputs: Inputs; config: TaxCon
   return (
     <Card
       eyebrow="Compare scenarios"
+      info="cmp.howto"
       title="What if the numbers change?"
       subtitle="Edit any column. Other inputs stay the same. Differences are against your current calculation."
       actions={
@@ -200,7 +202,7 @@ export function CompareCard({ inputs, config }: { inputs: Inputs; config: TaxCon
           <tbody>
             {metrics.map((m) => (
               <tr key={m.label}>
-                <td>{m.label}</td>
+                <td><Term info={m.info}>{m.label}</Term></td>
                 {results.map((res, i) => {
                   if (!res) return <td key={i} className="num muted">–</td>
                   const val = m.get(res)
@@ -258,13 +260,13 @@ export function AmortizationCard({ result: r }: { result: CalculationResult }) {
             <thead>
               <tr>
                 <th>Year</th>
-                <th className="num">Payment</th>
-                <th className="num">Interest</th>
-                <th className="num">Principal</th>
-                <th className="num">Tax benefit</th>
-                <th className="num">Net payment</th>
-                <th className="num">Balance</th>
-                <th className="num">Equity</th>
+                <th className="num"><Term info="sch.payment">Payment</Term></th>
+                <th className="num"><Term info="sch.interest">Interest</Term></th>
+                <th className="num"><Term info="sch.principal">Principal</Term></th>
+                <th className="num"><Term info="sch.taxBenefit">Tax benefit</Term></th>
+                <th className="num"><Term info="sch.netPayment">Net payment</Term></th>
+                <th className="num"><Term info="sch.balance">Balance</Term></th>
+                <th className="num"><Term info="sch.equity">Equity</Term></th>
               </tr>
             </thead>
             <tbody>
@@ -287,11 +289,11 @@ export function AmortizationCard({ result: r }: { result: CalculationResult }) {
             <thead>
               <tr>
                 <th>Month</th>
-                <th className="num">Rate</th>
-                <th className="num">Payment</th>
-                <th className="num">Interest</th>
-                <th className="num">Principal</th>
-                <th className="num">Balance</th>
+                <th className="num"><Term info="sch.rate">Rate</Term></th>
+                <th className="num"><Term info="sch.payment">Payment</Term></th>
+                <th className="num"><Term info="sch.interest">Interest</Term></th>
+                <th className="num"><Term info="sch.principal">Principal</Term></th>
+                <th className="num"><Term info="sch.balance">Balance</Term></th>
               </tr>
             </thead>
             <tbody>

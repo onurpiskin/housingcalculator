@@ -32,43 +32,43 @@ export function AssumptionsPanel({ calc }: { calc: Calculator }) {
       <div className="assumptions">
         <fieldset>
           <legend>Transfer tax</legend>
-          <NumberField label="Owner-occupied rate" decimals={2} {...pct(c.transferTax.ownerOccupiedRate, (v) => updateConfig((x) => { x.transferTax.ownerOccupiedRate = v }))} />
-          <NumberField label="Other homes rate" decimals={2} {...pct(c.transferTax.otherRate, (v) => updateConfig((x) => { x.transferTax.otherRate = v }))} />
-          <NumberField label="Starter exemption price limit" {...euro(c.transferTax.starterExemptionPriceLimit, (v) => updateConfig((x) => { x.transferTax.starterExemptionPriceLimit = v }))} />
-          <NumberField label="Starter: younger than (age)" value={c.transferTax.starterMaxAgeExclusive} onChange={(v) => Number.isInteger(v) && v > 18 && updateConfig((x) => { x.transferTax.starterMaxAgeExclusive = v })} />
+          <NumberField label="Owner-occupied rate" info="cfg.transferOwner" decimals={2} {...pct(c.transferTax.ownerOccupiedRate, (v) => updateConfig((x) => { x.transferTax.ownerOccupiedRate = v }))} />
+          <NumberField label="Other homes rate" info="cfg.transferOther" decimals={2} {...pct(c.transferTax.otherRate, (v) => updateConfig((x) => { x.transferTax.otherRate = v }))} />
+          <NumberField label="Starter exemption price limit" info="cfg.starterLimit" {...euro(c.transferTax.starterExemptionPriceLimit, (v) => updateConfig((x) => { x.transferTax.starterExemptionPriceLimit = v }))} />
+          <NumberField label="Starter: younger than (age)" info="cfg.starterAge" value={c.transferTax.starterMaxAgeExclusive} onChange={(v) => Number.isInteger(v) && v > 18 && updateConfig((x) => { x.transferTax.starterMaxAgeExclusive = v })} />
         </fieldset>
         <fieldset>
           <legend>Income tax and deduction</legend>
           {c.incomeTax.brackets.map((b, i) => (
             <div className="grid-2" key={i}>
               <NumberField
-                label={`Bracket ${i + 1} up to`}
+                label={`Bracket ${i + 1} up to`} info="cfg.brackets"
                 unit="euro"
                 value={b.upTo ?? Number.NaN}
                 disabled={b.upTo === null}
                 hint={b.upTo === null ? 'No upper limit' : undefined}
                 onChange={(v) => Number.isFinite(v) && v > 0 && updateConfig((x) => { x.incomeTax.brackets[i].upTo = v })}
               />
-              <NumberField label={`Bracket ${i + 1} rate`} decimals={2} {...pct(b.rate, (v) => updateConfig((x) => { x.incomeTax.brackets[i].rate = v }))} />
+              <NumberField label={`Bracket ${i + 1} rate`} info="cfg.brackets" decimals={2} {...pct(b.rate, (v) => updateConfig((x) => { x.incomeTax.brackets[i].rate = v }))} />
             </div>
           ))}
-          <NumberField label="Maximum deduction rate" decimals={2} {...pct(c.incomeTax.maxDeductionRate, (v) => updateConfig((x) => { x.incomeTax.maxDeductionRate = v }))} />
-          <NumberField label="Deduction period (years)" value={c.incomeTax.maxDeductionYears} onChange={(v) => Number.isInteger(v) && v > 0 && updateConfig((x) => { x.incomeTax.maxDeductionYears = v })} />
+          <NumberField label="Maximum deduction rate" info="cfg.maxDeduction" decimals={2} {...pct(c.incomeTax.maxDeductionRate, (v) => updateConfig((x) => { x.incomeTax.maxDeductionRate = v }))} />
+          <NumberField label="Deduction period (years)" info="cfg.deductionYears" value={c.incomeTax.maxDeductionYears} onChange={(v) => Number.isInteger(v) && v > 0 && updateConfig((x) => { x.incomeTax.maxDeductionYears = v })} />
         </fieldset>
         <fieldset>
           <legend>Eigenwoningforfait</legend>
-          <NumberField label="Forfait rate" decimals={2} {...pct(c.forfait.rate, (v) => updateConfig((x) => { x.forfait.rate = v }))} />
-          <NumberField label="Villa tax threshold (WOZ)" {...euro(c.forfait.upperThreshold, (v) => updateConfig((x) => { x.forfait.upperThreshold = v }))} />
-          <NumberField label="Rate above threshold" decimals={2} {...pct(c.forfait.rateAboveThreshold, (v) => updateConfig((x) => { x.forfait.rateAboveThreshold = v }))} hint={`Plus a fixed ${formatEuro(c.forfait.baseAboveThreshold, 0)}.`} />
-          <NumberField label="Hillen deduction" decimals={3} {...pct(c.forfait.hillenRate, (v) => updateConfig((x) => { x.forfait.hillenRate = v }))} hint="Applies only when the forfait exceeds your interest." />
+          <NumberField label="Forfait rate" info="cfg.forfaitRate" decimals={2} {...pct(c.forfait.rate, (v) => updateConfig((x) => { x.forfait.rate = v }))} />
+          <NumberField label="Villa tax threshold (WOZ)" info="cfg.villaThreshold" {...euro(c.forfait.upperThreshold, (v) => updateConfig((x) => { x.forfait.upperThreshold = v }))} />
+          <NumberField label="Rate above threshold" info="cfg.villaRate" decimals={2} {...pct(c.forfait.rateAboveThreshold, (v) => updateConfig((x) => { x.forfait.rateAboveThreshold = v }))} hint={`Plus a fixed ${formatEuro(c.forfait.baseAboveThreshold, 0)}.`} />
+          <NumberField label="Hillen deduction" info="cfg.hillen" decimals={3} {...pct(c.forfait.hillenRate, (v) => updateConfig((x) => { x.forfait.hillenRate = v }))} hint="Applies only when the forfait exceeds your interest." />
         </fieldset>
         <fieldset>
           <legend>NHG and lending</legend>
-          <NumberField label="NHG limit" {...euro(c.nhg.priceLimit, (v) => updateConfig((x) => { x.nhg.priceLimit = v }))} />
-          <NumberField label="NHG fee" decimals={2} {...pct(c.nhg.feeRate, (v) => updateConfig((x) => { x.nhg.feeRate = v }))} />
-          <NumberField label="Maximum loan-to-value" decimals={0} {...pct(c.lending.maxLtv, (v) => updateConfig((x) => { x.lending.maxLtv = v }))} />
-          <NumberField label="Test rate (fixed period under 10 years)" decimals={2} {...pct(c.lending.testRate, (v) => updateConfig((x) => { x.lending.testRate = v }))} />
-          <NumberField label="Housing cost ratio" decimals={1} {...pct(c.lending.housingCostRatio, (v) => updateConfig((x) => { x.lending.housingCostRatio = v }))} hint="Share of gross income for gross mortgage costs. Lenders use Nibud tables (financieringslastpercentage)." />
+          <NumberField label="NHG limit" info="cfg.nhgLimit" {...euro(c.nhg.priceLimit, (v) => updateConfig((x) => { x.nhg.priceLimit = v }))} />
+          <NumberField label="NHG fee" info="cfg.nhgFee" decimals={2} {...pct(c.nhg.feeRate, (v) => updateConfig((x) => { x.nhg.feeRate = v }))} />
+          <NumberField label="Maximum loan-to-value" info="cfg.maxLtv" decimals={0} {...pct(c.lending.maxLtv, (v) => updateConfig((x) => { x.lending.maxLtv = v }))} />
+          <NumberField label="Test rate (fixed period under 10 years)" info="cfg.testRate" decimals={2} {...pct(c.lending.testRate, (v) => updateConfig((x) => { x.lending.testRate = v }))} />
+          <NumberField label="Housing cost ratio" info="cfg.housingRatio" decimals={1} {...pct(c.lending.housingCostRatio, (v) => updateConfig((x) => { x.lending.housingCostRatio = v }))} hint="Share of gross income for gross mortgage costs. Lenders use Nibud tables (financieringslastpercentage)." />
         </fieldset>
       </div>
       <p className="note">

@@ -2,7 +2,9 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import { useState } from 'react'
 import type { CalculationResult, RunningCategory } from '../../lib/types'
 import { formatEuro, formatPercent } from '../../lib/format'
-import { Card, Pill, Segmented } from '../ui/controls'
+import { Card, Pill, Segmented, Term } from '../ui/controls'
+import { InfoTip } from '../ui/InfoTip'
+import { CATEGORY_INFO, ONE_TIME_INFO, RUNNING_INFO } from '../../lib/explanations'
 import { COLORS } from './colors'
 
 
@@ -16,20 +18,20 @@ export function UpfrontCard({ result: r }: { result: CalculationResult }) {
     <Card eyebrow="Initial investment" title="Cash you need to buy" subtitle="Own contribution toward the price is shown separately from purchase costs, which can't be financed.">
       <div className="stat-row">
         <div className="stat">
-          <div className="stat__label">Purchase price</div>
+          <div className="stat__label"><Term info="property.price">Purchase price</Term></div>
           <div className="stat__value">{formatEuro(r.price)}</div>
         </div>
         <div className="stat">
-          <div className="stat__label">Mortgage</div>
+          <div className="stat__label"><Term info="mortgage.amount">Mortgage</Term></div>
           <div className="stat__value">{formatEuro(r.mortgage)}</div>
         </div>
         <div className="stat">
-          <div className="stat__label">Own contribution</div>
+          <div className="stat__label"><Term info="mortgage.downPayment">Own contribution</Term></div>
           <div className="stat__value">{formatEuro(own)}</div>
           <div className="stat__sub">{formatPercent(r.downPaymentPct, 1)} of price</div>
         </div>
         <div className="stat stat--accent">
-          <div className="stat__label">Total cash required</div>
+          <div className="stat__label"><Term info="kpi.cash">Total cash required</Term></div>
           <div className="stat__value">{formatEuro(r.totalCashRequired)}</div>
         </div>
       </div>
@@ -45,6 +47,7 @@ export function UpfrontCard({ result: r }: { result: CalculationResult }) {
 
       <div className="callout">
         <Pill tone={regimeTone}>Transfer tax {formatPercent(r.transferTax.rate, 1)}</Pill>
+        <InfoTip k="ot.transferTax" />
         <span>{r.transferTax.explanation}</span>
       </div>
 
@@ -59,7 +62,7 @@ export function UpfrontCard({ result: r }: { result: CalculationResult }) {
           {r.oneTimeItems.map((i) => (
             <tr key={i.key} className={i.amount === 0 ? 'is-zero' : ''}>
               <td>
-                {i.label}
+                <Term info={ONE_TIME_INFO[i.key]}>{i.label}</Term>
                 {i.labelNl && <span className="nl">{i.labelNl}</span>}
               </td>
               <td className="num">{formatEuro(i.amount)}</td>
@@ -68,7 +71,7 @@ export function UpfrontCard({ result: r }: { result: CalculationResult }) {
         </tbody>
         <tfoot>
           <tr>
-            <td>Total purchase costs</td>
+            <td><Term info="ot.total">Total purchase costs</Term></td>
             <td className="num">{formatEuro(r.oneTimeTotal)}</td>
           </tr>
         </tfoot>
@@ -139,7 +142,7 @@ export function MonthlyCard({ result: r }: { result: CalculationResult }) {
           {data.map((d) => (
             <li key={d.key}>
               <i style={{ background: d.color }} />
-              <span>{d.name}</span>
+              <span><Term info={CATEGORY_INFO[d.key]}>{d.name}</Term></span>
               <span className="num">{formatEuro(d.value, 0)}</span>
               <span className="muted num">{formatPercent(d.value / (r.totalMonthly * f || 1), 0)}</span>
             </li>
@@ -156,11 +159,11 @@ export function MonthlyCard({ result: r }: { result: CalculationResult }) {
           </tr>
         </thead>
         <tbody>
-          <tr><td>Interest</td><td className="num">{formatEuro(r.firstMonth.interest)}</td><td className="num">{formatEuro(r.firstMonth.interest * 12)}</td></tr>
-          <tr><td>Principal repayment</td><td className="num">{formatEuro(r.firstMonth.principal)}</td><td className="num">{formatEuro(r.firstMonth.principal * 12)}</td></tr>
-          <tr className="row-strong"><td>Gross mortgage payment</td><td className="num">{formatEuro(r.firstMonth.gross)}</td><td className="num">{formatEuro(r.firstMonth.gross * 12)}</td></tr>
-          <tr className="row-positive"><td>Estimated tax benefit<span className="nl">Hypotheekrenteaftrek</span></td><td className="num">− {formatEuro(r.firstMonth.taxBenefit)}</td><td className="num">− {formatEuro(r.firstMonth.taxBenefit * 12)}</td></tr>
-          <tr className="row-strong"><td>Net mortgage payment</td><td className="num">{formatEuro(r.firstMonth.net)}</td><td className="num">{formatEuro(r.firstMonth.net * 12)}</td></tr>
+          <tr><td><Term info="m.interest">Interest</Term></td><td className="num">{formatEuro(r.firstMonth.interest)}</td><td className="num">{formatEuro(r.firstMonth.interest * 12)}</td></tr>
+          <tr><td><Term info="m.principal">Principal repayment</Term></td><td className="num">{formatEuro(r.firstMonth.principal)}</td><td className="num">{formatEuro(r.firstMonth.principal * 12)}</td></tr>
+          <tr className="row-strong"><td><Term info="m.gross">Gross mortgage payment</Term></td><td className="num">{formatEuro(r.firstMonth.gross)}</td><td className="num">{formatEuro(r.firstMonth.gross * 12)}</td></tr>
+          <tr className="row-positive"><td><Term info="m.taxBenefit">Estimated tax benefit</Term><span className="nl">Hypotheekrenteaftrek</span></td><td className="num">− {formatEuro(r.firstMonth.taxBenefit)}</td><td className="num">− {formatEuro(r.firstMonth.taxBenefit * 12)}</td></tr>
+          <tr className="row-strong"><td><Term info="m.net">Net mortgage payment</Term></td><td className="num">{formatEuro(r.firstMonth.net)}</td><td className="num">{formatEuro(r.firstMonth.net * 12)}</td></tr>
         </tbody>
         <thead>
           <tr>
@@ -173,7 +176,7 @@ export function MonthlyCard({ result: r }: { result: CalculationResult }) {
           {r.runningItems.map((i) => (
             <tr key={i.key} className={i.monthly === 0 ? 'is-zero' : ''}>
               <td>
-                {i.label}
+                <Term info={RUNNING_INFO[i.key]}>{i.label}</Term>
                 {i.labelNl && <span className="nl">{i.labelNl}</span>}
               </td>
               <td className="num">{formatEuro(i.monthly)}</td>
@@ -183,7 +186,7 @@ export function MonthlyCard({ result: r }: { result: CalculationResult }) {
         </tbody>
         <tfoot>
           <tr>
-            <td>Total cost of ownership</td>
+            <td><Term info="kpi.totalMonthly">Total cost of ownership</Term></td>
             <td className="num">{formatEuro(r.totalMonthly)}</td>
             <td className="num">{formatEuro(r.totalMonthly * 12)}</td>
           </tr>
@@ -201,37 +204,42 @@ export function TaxCard({ result: r, maxRate }: { result: CalculationResult; max
       eyebrow="Hypotheekrenteaftrek"
       title="Mortgage tax benefit"
       subtitle="An estimate of how much income tax you save in year 1. It is not a guaranteed refund."
-      actions={t.eligible ? <Pill tone="green">Eligible</Pill> : <Pill tone="amber">Not eligible</Pill>}
+      actions={
+        <span className="term">
+          {t.eligible ? <Pill tone="green">Eligible</Pill> : <Pill tone="amber">Not eligible</Pill>}
+          <InfoTip k="tax.eligibility" />
+        </span>
+      }
     >
       <div className="stat-row">
         <div className="stat stat--positive">
-          <div className="stat__label">Est. tax benefit per year</div>
+          <div className="stat__label"><Term info="tax.annual">Est. tax benefit per year</Term></div>
           <div className="stat__value">{formatEuro(t.annualBenefitYear1)}</div>
         </div>
         <div className="stat stat--positive">
-          <div className="stat__label">Est. tax benefit per month</div>
+          <div className="stat__label"><Term info="tax.monthly">Est. tax benefit per month</Term></div>
           <div className="stat__value">{formatEuro(t.monthlyBenefitYear1)}</div>
         </div>
         <div className="stat">
-          <div className="stat__label">Gross payment per month</div>
+          <div className="stat__label"><Term info="m.gross">Gross payment per month</Term></div>
           <div className="stat__value">{formatEuro(r.firstMonth.gross)}</div>
         </div>
         <div className="stat stat--accent">
-          <div className="stat__label">Net payment per month</div>
+          <div className="stat__label"><Term info="m.net">Net payment per month</Term></div>
           <div className="stat__value">{formatEuro(r.firstMonth.net)}</div>
         </div>
       </div>
 
       <table className="table table--compact">
         <tbody>
-          <tr><td>Deductible interest, year 1</td><td className="num">{formatEuro(t.deductibleInterestYear1)}</td></tr>
-          {t.deductibleCostsYear1 > 0 && <tr><td>Deductible ground lease canon</td><td className="num">{formatEuro(t.deductibleCostsYear1)}</td></tr>}
-          <tr><td>Eigenwoningforfait (added to income)</td><td className="num">− {formatEuro(t.forfaitYear1)}</td></tr>
-          <tr className="row-strong"><td>Net deduction</td><td className="num">{formatEuro(net)}</td></tr>
-          <tr><td>Your marginal rate</td><td className="num">{formatPercent(t.marginalRate)}</td></tr>
-          <tr><td>Deduction rate used (max {formatPercent(maxRate)})</td><td className="num">{formatPercent(t.deductionRate)}</td></tr>
-          <tr className="row-positive"><td>Estimated benefit, year 1</td><td className="num">{formatEuro(t.annualBenefitYear1)}</td></tr>
-          <tr><td>Estimated benefit, whole term</td><td className="num">{formatEuro(t.totalBenefit)}</td></tr>
+          <tr><td><Term info="tax.deductibleInterest">Deductible interest, year 1</Term></td><td className="num">{formatEuro(t.deductibleInterestYear1)}</td></tr>
+          {t.deductibleCostsYear1 > 0 && <tr><td><Term info="tax.canon">Deductible ground lease canon</Term></td><td className="num">{formatEuro(t.deductibleCostsYear1)}</td></tr>}
+          <tr><td><Term info="tax.forfait">Eigenwoningforfait (added to income)</Term></td><td className="num">− {formatEuro(t.forfaitYear1)}</td></tr>
+          <tr className="row-strong"><td><Term info="tax.netDeduction">Net deduction</Term></td><td className="num">{formatEuro(net)}</td></tr>
+          <tr><td><Term info="tax.marginalRate">Your marginal rate</Term></td><td className="num">{formatPercent(t.marginalRate)}</td></tr>
+          <tr><td><Term info="tax.deductionRate">Deduction rate used (max {formatPercent(maxRate)})</Term></td><td className="num">{formatPercent(t.deductionRate)}</td></tr>
+          <tr className="row-positive"><td><Term info="tax.annual">Estimated benefit, year 1</Term></td><td className="num">{formatEuro(t.annualBenefitYear1)}</td></tr>
+          <tr><td><Term info="tax.total">Estimated benefit, whole term</Term></td><td className="num">{formatEuro(t.totalBenefit)}</td></tr>
         </tbody>
       </table>
 
