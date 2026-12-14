@@ -24,6 +24,7 @@ An apartment purchase calculator for the Netherlands, with Amsterdam-specific co
 - Yearly and monthly amortization schedule.
 - PDF export, named saved calculations, automatic persistence and reset (all in localStorage).
 - Every legal rate and limit is editable under "Rules and assumptions".
+- Two pages in the top bar: Calculator and Deal check (`#/calculator`, `#/deal`). Both share the same inputs and saved state.
 - Deal check: a red, yellow or green investment indicator with a 0 to 100 score. It rates price per m² against the area, price versus WOZ, energy label, foundation, ground lease, the VvE (active, MJOP, reserve fund, contribution per m², expected extra levies), affordability and the break-even versus renting.
 - (i) info tips on terms, inputs and results. Each one explains the term (with the Dutch name), why it matters and how the figure was calculated, using your live numbers.
 
@@ -70,6 +71,6 @@ src/
     storage.ts    localStorage persistence
     pdf.ts        PDF export (jsPDF)
     explanations.ts  Info tip texts and live calculation lines
-  hooks/          useCalculator state hook
-  components/     UI: inputs, dashboard cards and shared controls
+  hooks/          useCalculator state hook, useRoute for the page tabs
+  components/     UI: inputs, dashboard cards, the Deal check page and shared controls
 ```

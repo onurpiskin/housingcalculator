@@ -314,3 +314,14 @@ describe('deal check', () => {
     expect(bad.rating).toBe('red')
   })
 })
+
+describe('page routes', () => {
+  it('maps hashes to pages, falling back to the calculator', async () => {
+    const { parseRoute } = await import('../hooks/useRoute')
+    expect(parseRoute('#/deal')).toBe('deal')
+    expect(parseRoute('#deal')).toBe('deal')
+    expect(parseRoute('#/calculator')).toBe('calculator')
+    expect(parseRoute('')).toBe('calculator')
+    expect(parseRoute('#roi')).toBe('calculator')
+  })
+})
