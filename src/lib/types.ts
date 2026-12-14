@@ -114,6 +114,20 @@ export interface GroundLeaseInputs {
   canonDeductible: boolean
 }
 
+/** Assumptions for the buy-versus-rent break-even (ROI) estimate. */
+export interface RoiInputs {
+  /** Monthly rent for a comparable home you would otherwise rent. */
+  rentPerMonth: number
+  /** Expected yearly rent increase, in percent. */
+  rentIncreasePct: number
+  /** Expected yearly return on invested savings after tax, in percent. */
+  investReturnPct: number
+  /** Yearly increase of owner-only running costs, in percent. */
+  costInflationPct: number
+  /** Costs when selling (agent, notary, other), in percent of the sale price. */
+  sellingCostPct: number
+}
+
 export interface Inputs {
   property: PropertyInputs
   buyer: BuyerInputs
@@ -121,6 +135,7 @@ export interface Inputs {
   oneTime: OneTimeInputs
   running: RunningInputs
   groundLease: GroundLeaseInputs
+  roi: RoiInputs
 }
 
 export interface IncomeBracket {

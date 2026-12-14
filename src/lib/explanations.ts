@@ -1,6 +1,7 @@
 import type { CalculationResult, Inputs, RunningCategory, TaxConfig } from './types'
 import { eigenwoningforfait } from './tax'
 import { formatEuro, formatNumber, formatPercent } from './format'
+import { calculateRoi } from './roi'
 
 export interface InfoCtx {
   i: Inputs
@@ -819,6 +820,133 @@ const ENTRIES = {
   'cfg.maxLtv': ({ c }) => ({ title: 'Maximum loan-to-value', what: 'The share of the market value a lender may finance.', calc: [`${pc(c.lending.maxLtv, 0)}`] }),
   'cfg.testRate': ({ c }) => ({ title: 'Test rate', nl: 'Toetsrente', what: 'Minimum rate lenders use to test affordability when the fixed period is under 10 years.', calc: [`${pc(c.lending.testRate)}`], source: SRC.afm }),
   'cfg.housingRatio': ({ c }) => ({ title: 'Housing cost ratio', nl: 'Financieringslastpercentage', what: 'Share of gross income that may go to gross mortgage costs. Real lenders use Nibud tables that vary by income and rate.', calc: [`${pc(c.lending.housingCostRatio, 1)} (simplified)`] }),
+
+  'roi.breakEven': ({ i, r }) => {
+    const x = calculateRoi(i, r)
+    const at = x.breakEvenYear
+    return {
+      title: 'Break-even year',
+      nl: 'Omslagpunt kopen versus huren',
+      what: 'The first year from which buying leaves you wealthier than renting a comparable home and investing your savings, and stays that way until the end of the term.',
+      why: 'Buying has high entry and exit costs. If you might move before this point, renting is likely cheaper. After it, owning pays off.',
+      calc: [
+        `Day 1, if you sold right away: ${e0(r.price)} − ${pc(i.roi.sellingCostPct / 100, 1)} selling costs − ${e0(r.mortgage)} mortgage = ${e0(x.start.ownerNetWorth)}`,
+        `Renter keeps the cash instead: ${e0(r.totalCashRequired)}. Starting gap: ${e0(x.start.advantage)}`,
+        'Each year: owner pays net mortgage + owner-only costs, renter pays rent. Whoever pays less invests the difference.',
+        at === null
+          ? `Owning does not stay ahead within ${r.years.length} years with these assumptions.`
+          : `Owning is ahead from year ${at} (${x.years[at - 1].calendarYear}), about ${formatNumber(x.breakEvenExact ?? at, 1)} years after buying.`,
+      ],
+    }
+  },
+  'roi.advantage': ({ i, r }) => {
+    const x = calculateRoi(i, r)
+    const y = x.years[Math.min(9, x.years.length - 1)]
+    return {
+      title: 'Net advantage of buying',
+      nl: 'Vermogensverschil',
+      what: 'Your net worth as an owner minus your net worth as a renter at the same moment.',
+      why: 'A positive number means buying made you wealthier than renting, after selling costs.',
+      calc: y
+        ? [
+            `Owner after year ${y.year}: sale ${e0(y.netSaleProceeds)} + savings ${e0(y.ownerPortfolio)} = ${e0(y.ownerNetWorth)}`,
+            `Renter after year ${y.year}: invested savings ${e0(y.renterNetWorth)}`,
+            `Advantage: ${e0(y.advantage)}`,
+          ]
+        : undefined,
+    }
+  },
+  'roi.advantageEnd': ({ i, r }) => {
+    const x = calculateRoi(i, r)
+    const y = x.years.at(-1)
+    return {
+      title: 'Advantage at the end of the term',
+      what: 'Owner net worth minus renter net worth when the mortgage is fully repaid.',
+      why: 'Over long periods small differences in value growth and investment return compound. Treat this as a scenario, not a forecast.',
+      calc: y
+        ? [`Owner: ${e0(y.ownerNetWorth)} (home ${e0(y.netSaleProceeds)} after selling costs, savings ${e0(y.ownerPortfolio)})`, `Renter: ${e0(y.renterNetWorth)}`, `Advantage: ${e0(y.advantage)}`]
+        : undefined,
+    }
+  },
+  'roi.cashBack': ({ i, r }) => {
+    const x = calculateRoi(i, r)
+    const y = x.cashBackYear
+    return {
+      title: 'Upfront cash recovered',
+      nl: 'Eigen geld terug bij verkoop',
+      what: 'The first year in which selling the home, after selling costs and repaying the mortgage, returns at least the cash you put in at the start.',
+      why: 'Purchase costs are lost on day one. Repayments and value growth earn them back. This ignores monthly costs and rent, so it is a lower bound for the break-even year.',
+      calc: [
+        `Cash put in: ${e0(r.downPayment)} own contribution + ${e0(r.oneTimeTotal)} costs = ${e0(r.totalCashRequired)}`,
+        y === null
+          ? `Not reached within ${r.years.length} years.`
+          : `Year ${y}: ${e0(x.years[y - 1].netSaleProceeds)} after selling, which is at least ${e0(r.totalCashRequired)}`,
+      ],
+    }
+  },
+  'roi.unrecoverable': ({ i, r }) => {
+    const u = calculateRoi(i, r).unrecoverable
+    return {
+      title: 'Unrecoverable costs, year 1',
+      nl: 'Verloren woonlasten',
+      what: 'Money you spend on housing and never get back. For a renter that is the rent. For an owner it is interest after tax, owner-only costs and the return you give up on your own contribution.',
+      why: 'Principal repayment is not a cost: it becomes equity. Comparing unrecoverable costs is a fair way to compare owning with renting month by month.',
+      calc: [
+        `Interest after tax benefit: ${eu(u.interestAfterTax)}`,
+        `Owner-only costs (VvE, OZB, sewer, owner water levy, insurance, maintenance, canon): ${eu(u.ownerOnlyCosts)}`,
+        `Lost return: ${e0(r.downPayment)} × ${pc(i.roi.investReturnPct / 100, 1)} ÷ 12 = ${eu(u.opportunityCost)}`,
+        `Owner total: ${eu(u.owner)} per month vs rent ${eu(u.renter)}`,
+        `Not included: one-time purchase costs (${e0(r.oneTimeTotal)}). Expected value growth offsets about ${eu(u.appreciation)} per month.`,
+      ],
+    }
+  },
+  'roi.chart': () => ({
+    title: 'Net worth: buying versus renting',
+    what: 'Owner line: home value after selling costs, minus the remaining mortgage, plus any savings. Renter line: the upfront cash invested, plus the yearly difference whenever renting is cheaper.',
+    why: 'Where the lines cross is the break-even point. The gap at the start is the purchase and selling costs.',
+  }),
+  'roi.sensitivity': () => ({
+    title: 'Sensitivity to value growth',
+    what: 'The break-even year recalculated for different yearly value growth rates, with all other inputs unchanged.',
+    why: 'Value growth is the most uncertain input and moves the result the most. Amsterdam prices fell in 2023 and rose sharply in other years.',
+  }),
+  'roi.rent': ({ i }) => ({
+    title: 'Comparable rent',
+    nl: 'Huur vergelijkbare woning',
+    what: 'What you would pay per month to rent a similar home in the same area instead of buying.',
+    why: 'This is the main alternative cost. Check listings on Funda or Pararius for the same size and neighbourhood. Utilities, internet and contents insurance are left out on both sides because you pay them either way.',
+    calc: [`${eu(i.roi.rentPerMonth)} × 12 = ${eu(i.roi.rentPerMonth * 12)} in year 1`],
+  }),
+  'roi.rentIncrease': ({ i }) => ({
+    title: 'Yearly rent increase',
+    nl: 'Huurverhoging',
+    what: 'How much the rent rises each year.',
+    why: 'Free-sector rent increases are capped by law, roughly at inflation plus 1%. Higher rent increases make buying break even sooner.',
+    calc: [`Year 10 rent: ${eu(i.roi.rentPerMonth)} × (1 + ${pc(i.roi.rentIncreasePct / 100, 1)})^9 = ${eu(i.roi.rentPerMonth * (1 + i.roi.rentIncreasePct / 100) ** 9)} per month`],
+  }),
+  'roi.investReturn': ({ i, r }) => ({
+    title: 'Return on savings',
+    nl: 'Rendement op spaargeld',
+    what: 'The yearly return, after box 3 tax, the renter earns by investing the cash that would otherwise go into the purchase.',
+    why: 'This is the opportunity cost of buying. A higher return makes renting more attractive. Savings accounts pay around 2%, a long-term stock portfolio more but with risk.',
+    calc: [`Renter invests ${e0(r.totalCashRequired)} at the start, earning about ${e0(r.totalCashRequired * i.roi.investReturnPct / 100)} in year 1`],
+  }),
+  'roi.costInflation': ({ i, r }) => {
+    const x = calculateRoi(i, r)
+    return {
+      title: 'Cost inflation',
+      what: 'Yearly increase applied to owner-only running costs: VvE, OZB, sewer levy, owner water levy, home insurance and maintenance.',
+      why: 'VvE contributions and local taxes usually rise with inflation. The mortgage payment does not.',
+      calc: [`Year 1: ${e0(x.ownerOnlyRunningYear1)} per year, growing ${pc(i.roi.costInflationPct / 100, 1)} per year`],
+    }
+  },
+  'roi.sellingCost': ({ i, r }) => ({
+    title: 'Selling costs',
+    nl: 'Verkoopkosten',
+    what: 'Costs when you sell: selling agent (verkoopmakelaar), energy label, notary for cancelling the mortgage and possibly a penalty for early repayment.',
+    why: 'Counted in the owner net worth every year, so the break-even reflects what you would actually walk away with.',
+    calc: [`Today: ${e0(r.price)} × ${pc(i.roi.sellingCostPct / 100, 1)} = ${e0(r.price * i.roi.sellingCostPct / 100)}`],
+  }),
 } satisfies Record<string, (ctx: InfoCtx) => Explanation>
 
 export type InfoKey = keyof typeof ENTRIES

@@ -3,6 +3,7 @@ import autoTable from 'jspdf-autotable'
 import type { CalculationResult, Inputs, TaxConfig } from './types'
 import { formatEuro, formatNumber, formatPercent } from './format'
 import { CITY_OPTIONS, PROPERTY_TYPE_OPTIONS } from './config'
+import { calculateRoi } from './roi'
 
 // The built-in PDF fonts use WinAnsi encoding, so swap characters it lacks.
 const pdfText = (s: string) =>
@@ -18,6 +19,7 @@ const GREEN: [number, number, number] = [16, 163, 127]
 
 export function buildPdf(inputs: Inputs, result: CalculationResult, config: TaxConfig): jsPDF {
   const doc = new jsPDF({ unit: 'pt', format: 'a4' })
+  const roi = calculateRoi(inputs, result)
   const pageWidth = doc.internal.pageSize.getWidth()
   const margin = 40
 
@@ -67,9 +69,13 @@ export function buildPdf(inputs: Inputs, result: CalculationResult, config: TaxC
       ['Net monthly mortgage payment', eur(result.firstMonth.net)],
       ['Monthly running costs', eur(result.runningMonthlyTotal)],
       ['Total monthly cost of ownership', eur(result.totalMonthly)],
+      [
+        `Break-even vs renting at ${eur(inputs.roi.rentPerMonth, 0)} per month`,
+        roi.breakEvenExact !== null ? `about ${formatNumber(Math.max(roi.breakEvenExact, 0.1), 1)} years` : `not within ${roi.years.length} years`,
+      ],
     ],
     didParseCell: (data) => {
-      if (data.section === 'body' && [4, 9].includes(data.row.index)) {
+      if (data.section === 'body' && [4, 9, 10].includes(data.row.index)) {
         data.cell.styles.fontStyle = 'bold'
         data.cell.styles.textColor = GREEN
       }

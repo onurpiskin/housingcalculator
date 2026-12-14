@@ -1259,6 +1259,100 @@ select.field__input {
 }
 
 /* Responsive */
+/* Buy versus rent */
+.roi-inputs {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.stat-row.stat-row--3 {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+
+.roi-verdict {
+  padding: 16px 18px;
+  border-radius: 14px;
+  margin-bottom: 18px;
+  border: 1px solid var(--line);
+}
+
+.roi-verdict--good {
+  background: linear-gradient(135deg, #e9f8f2, #f6fbf9);
+  border-color: #c7ebdd;
+}
+
+.roi-verdict--bad {
+  background: #fff8ec;
+  border-color: #f3dfb8;
+}
+
+.roi-verdict__label {
+  font-size: 12px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.roi-verdict__value {
+  font-size: 26px;
+  font-weight: 750;
+  color: var(--ink);
+  margin: 2px 0 4px;
+  letter-spacing: -0.01em;
+}
+
+.roi-verdict--good .roi-verdict__value {
+  color: var(--green-600);
+}
+
+.roi-verdict__sub {
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+.roi-compare {
+  display: grid;
+  gap: 10px;
+}
+
+.roi-compare__row {
+  display: grid;
+  grid-template-columns: 72px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  font-size: 13.5px;
+}
+
+.roi-compare__label {
+  color: var(--muted);
+}
+
+.roi-compare__track {
+  height: 10px;
+  border-radius: 999px;
+  background: #eef1f6;
+  overflow: hidden;
+}
+
+.roi-compare__bar {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.roi-compare__value {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  min-width: 72px;
+  text-align: right;
+}
+
+.table td.is-negative {
+  color: #b54646;
+}
+
 /* Info tips */
 .term,
 .field__name {

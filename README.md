@@ -19,6 +19,7 @@ An apartment purchase calculator for the Netherlands, with Amsterdam-specific co
 - Ground lease (erfpacht): freehold, perpetually bought off, bought off until a year, or annual canon. The canon is included in projections and the tax estimate.
 - Tax estimate: interest minus eigenwoningforfait, capped deduction rate, the 30-year limit and the Hillen phase-out.
 - Dashboard with donut, balance and equity, and interest versus principal charts.
+- Buy versus rent break-even: compares net worth when buying with renting a similar home and investing the upfront cash. Shows the break-even year, when selling returns your upfront cash, year-1 unrecoverable costs, a net worth chart and sensitivity to value growth. Rent, rent increase, return on savings, cost inflation and selling costs are adjustable.
 - Scenario comparison by price, interest rate or own contribution.
 - Yearly and monthly amortization schedule.
 - PDF export, named saved calculations, automatic persistence and reset (all in localStorage).
@@ -62,6 +63,7 @@ src/
     tax.ts        Eigenwoningforfait and deduction
     costs.ts      Transfer tax, NHG, one-time and running costs
     calculate.ts  Combines everything into one result
+    roi.ts        Buy versus rent break-even model
     validate.ts   Field limits, validation and sanitizing
     storage.ts    localStorage persistence
     pdf.ts        PDF export (jsPDF)

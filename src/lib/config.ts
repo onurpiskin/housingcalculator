@@ -204,6 +204,13 @@ export function createDefaultInputs(currentYear = new Date().getFullYear()): Inp
       boughtOffUntilYear: currentYear + 20,
       canonDeductible: true,
     },
+    roi: {
+      rentPerMonth: 2_400,
+      rentIncreasePct: 3,
+      investReturnPct: 4,
+      costInflationPct: 2,
+      sellingCostPct: 1.5,
+    },
   }
 }
 

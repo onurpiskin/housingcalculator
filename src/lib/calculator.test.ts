@@ -3,6 +3,7 @@ import { annuityPayment, buildSchedule, principalForPayment } from './mortgage'
 import { eigenwoningforfait, effectiveDeductionRate, yearlyTaxEffect } from './tax'
 import { calculateTransferTax } from './costs'
 import { calculate } from './calculate'
+import { calculateRoi } from './roi'
 import { TAX_CONFIG_2026, createDefaultInputs } from './config'
 import { formatEuro, parseNumber } from './format'
 import { sanitizeInputs, validateInputs } from './validate'
@@ -219,5 +220,43 @@ describe('explanations', () => {
     const ctx = ctxFor((i) => { i.mortgage.downPayment = 600_000 })
     expect(ctx.r.tax.annualBenefitYear1).toBeLessThan(0)
     expect(explain('tax.annual', ctx).calc!.join(' ')).toContain('Hillen')
+  })
+})
+
+describe('buy versus rent break-even', () => {
+  const roiFor = (patch: (i: Inputs) => void = () => {}) => {
+    const i = withInputs(patch)
+    const r = calculate(i, cfg)
+    return { i, r, x: calculateRoi(i, r) }
+  }
+
+  it('starts behind by the purchase and selling costs', () => {
+    const { i, r, x } = roiFor()
+    expect(x.start.advantage).toBeCloseTo(-(r.oneTimeTotal + (r.price * i.roi.sellingCostPct) / 100), 6)
+  })
+
+  it('finds the first year from which buying stays ahead', () => {
+    const { x } = roiFor()
+    const be = x.breakEvenYear!
+    expect(be).toBeGreaterThan(0)
+    expect(x.years[be - 1].advantage).toBeGreaterThanOrEqual(0)
+    if (be > 1) expect(x.years[be - 2].advantage).toBeLessThan(0)
+    expect(x.years.slice(be - 1).every((y) => y.advantage >= 0)).toBe(true)
+    expect(x.breakEvenExact!).toBeGreaterThan(be - 1)
+    expect(x.breakEvenExact!).toBeLessThanOrEqual(be)
+  })
+
+  it('breaks even later with lower rent and never when renting is free', () => {
+    const base = roiFor().x.breakEvenYear!
+    const lowRent = roiFor((i) => { i.roi.rentPerMonth = 1_500 }).x.breakEvenYear
+    expect(lowRent === null || lowRent >= base).toBe(true)
+    expect(roiFor((i) => { i.roi.rentPerMonth = 0; i.property.appreciationPct = 0 }).x.breakEvenYear).toBeNull()
+  })
+
+  it('counts only owner costs as unrecoverable', () => {
+    const { r, x } = roiFor()
+    const y1 = r.years[0]
+    expect(x.unrecoverable.interestAfterTax).toBeCloseTo((y1.interest - y1.taxBenefit) / 12, 6)
+    expect(x.unrecoverable.owner).toBeCloseTo(x.unrecoverable.interestAfterTax + x.unrecoverable.ownerOnlyCosts + x.unrecoverable.opportunityCost, 6)
   })
 })

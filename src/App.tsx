@@ -5,6 +5,7 @@ import { Toolbar } from './components/Toolbar'
 import { Hero } from './components/dashboard/Hero'
 import { MonthlyCard, TaxCard, UpfrontCard } from './components/dashboard/Cards'
 import { AmortizationCard, CompareCard, LongTermCard } from './components/dashboard/LongTerm'
+import { RoiCard } from './components/dashboard/Roi'
 import { InputsPanel } from './components/inputs/InputsPanel'
 import { AssumptionsPanel } from './components/inputs/AssumptionsPanel'
 
@@ -63,6 +64,7 @@ export default function App() {
             <MonthlyCard result={r} />
             <TaxCard result={r} maxRate={calc.config.incomeTax.maxDeductionRate} />
             <LongTermCard result={r} durationYears={calc.safeInputs.mortgage.durationYears} />
+            <RoiCard calc={calc} />
             <CompareCard inputs={calc.safeInputs} config={calc.config} />
             <AmortizationCard result={r} />
             <AssumptionsPanel calc={calc} />

@@ -63,6 +63,13 @@ export const LIMITS: Limits = {
     canonPerYear: { min: 0, max: 100_000 },
     boughtOffUntilYear: { min: 1900, max: 2200, integer: true },
   },
+  roi: {
+    rentPerMonth: { min: 0, max: 50_000 },
+    rentIncreasePct: { min: -5, max: 15 },
+    investReturnPct: { min: -5, max: 15 },
+    costInflationPct: { min: -5, max: 15 },
+    sellingCostPct: { min: 0, max: 10 },
+  },
 }
 
 export function getLimit<S extends keyof Inputs>(section: S, key: string): FieldLimit | undefined {
