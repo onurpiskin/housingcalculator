@@ -222,7 +222,7 @@ const ENTRIES = {
       title: 'Expected value growth',
       nl: 'Waardestijging',
       what: 'Your assumption for the average yearly change in market value.',
-      why: 'Used only for the equity projection. It does not change any cost. House prices can also fall.',
+      why: 'Drives the equity projection and the buy versus rent break-even. It does not change any cost. House prices can also fall.',
       calc: [
         y10 ? `After ${y10.year} years: ${e0(r.price)} × (1 + ${pc(i.property.appreciationPct / 100, 1)})^${y10.year} = ${e0(y10.propertyValue)}` : '',
         last ? `After ${last.year} years: ${e0(last.propertyValue)}` : '',
