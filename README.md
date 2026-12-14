@@ -64,7 +64,6 @@ src/
     tax.ts        Eigenwoningforfait and deduction
     costs.ts      Transfer tax, NHG, one-time and running costs
     calculate.ts  Combines everything into one result
-    roi.ts        Buy versus rent break-even
     deal.ts       Deal check ratings and score
     roi.ts        Buy versus rent break-even model
     validate.ts   Field limits, validation and sanitizing
