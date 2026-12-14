@@ -24,6 +24,7 @@ An apartment purchase calculator for the Netherlands, with Amsterdam-specific co
 - Yearly and monthly amortization schedule.
 - PDF export, named saved calculations, automatic persistence and reset (all in localStorage).
 - Every legal rate and limit is editable under "Rules and assumptions".
+- Deal check: a red, yellow or green investment indicator with a 0 to 100 score. It rates price per m² against the area, price versus WOZ, energy label, foundation, ground lease, the VvE (active, MJOP, reserve fund, contribution per m², expected extra levies), affordability and the break-even versus renting.
 - (i) info tips on terms, inputs and results. Each one explains the term (with the Dutch name), why it matters and how the figure was calculated, using your live numbers.
 
 ## Rules used (2026)
@@ -63,6 +64,8 @@ src/
     tax.ts        Eigenwoningforfait and deduction
     costs.ts      Transfer tax, NHG, one-time and running costs
     calculate.ts  Combines everything into one result
+    roi.ts        Buy versus rent break-even
+    deal.ts       Deal check ratings and score
     roi.ts        Buy versus rent break-even model
     validate.ts   Field limits, validation and sanitizing
     storage.ts    localStorage persistence

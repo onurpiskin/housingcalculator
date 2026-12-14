@@ -430,9 +430,17 @@ a {
 }
 
 /* Layout */
+.deal-wrap {
+  max-width: 1320px;
+  margin: -36px auto 24px;
+  padding: 0 24px;
+  position: relative;
+  z-index: 1;
+}
+
 .layout {
   max-width: 1320px;
-  margin: -36px auto 0;
+  margin: 0 auto;
   padding: 0 24px 48px;
   display: grid;
   grid-template-columns: 400px minmax(0, 1fr);
@@ -1353,6 +1361,345 @@ select.field__input {
   color: #b54646;
 }
 
+/* Deal check */
+.traffic {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px;
+  border-radius: 14px;
+  background: var(--navy-900);
+  flex-shrink: 0;
+}
+
+.traffic--sm {
+  flex-direction: row;
+  gap: 3px;
+  padding: 4px 5px;
+  border-radius: 999px;
+}
+
+.traffic__lamp {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  opacity: 0.18;
+}
+
+.traffic--sm .traffic__lamp {
+  width: 9px;
+  height: 9px;
+}
+
+.traffic__lamp--red {
+  background: #ef4444;
+}
+
+.traffic__lamp--yellow {
+  background: #f5b82e;
+}
+
+.traffic__lamp--green {
+  background: #22c58b;
+}
+
+.traffic__lamp.is-on {
+  opacity: 1;
+  box-shadow: 0 0 10px currentColor;
+}
+
+.traffic__lamp--red.is-on {
+  color: rgba(239, 68, 68, 0.7);
+}
+
+.traffic__lamp--yellow.is-on {
+  color: rgba(245, 184, 46, 0.7);
+}
+
+.traffic__lamp--green.is-on {
+  color: rgba(34, 197, 139, 0.7);
+}
+
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot--green {
+  background: #22c58b;
+}
+
+.dot--yellow {
+  background: #f5b82e;
+}
+
+.dot--red {
+  background: #ef4444;
+}
+
+.dot--unknown {
+  background: var(--line-strong);
+}
+
+.deal-top {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.deal-verdict {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding: 20px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+}
+
+.deal-verdict--green {
+  background: var(--green-soft);
+  border-color: #bfe6d8;
+}
+
+.deal-verdict--yellow {
+  background: var(--amber-soft);
+  border-color: #f1dcae;
+}
+
+.deal-verdict--red {
+  background: var(--red-soft);
+  border-color: #f3c4c4;
+}
+
+.deal-verdict__score {
+  font-size: 40px;
+  font-weight: 750;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.deal-verdict__score span {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-left: 2px;
+}
+
+.deal-verdict__text {
+  margin-top: 6px;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.deal-verdict__counts {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.deal-verdict__counts .dot {
+  width: 8px;
+  height: 8px;
+  margin-left: 4px;
+}
+
+.deal-verdict__counts .dot:first-child {
+  margin-left: 0;
+}
+
+.deal-inputs {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.deal-inputs__title {
+  font-size: 12px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.deal-inputs__toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+}
+
+.deal-inputs .note {
+  margin: 0;
+}
+
+.deal-groups {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.deal-group__title {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.deal-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.deal-item {
+  display: flex;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  background: #fff;
+}
+
+.deal-item .dot {
+  display: none;
+}
+
+.deal-item--green {
+  border-left-color: #22c58b;
+}
+
+.deal-item--yellow {
+  border-left-color: #f5b82e;
+}
+
+.deal-item--red {
+  border-left-color: #ef4444;
+}
+
+.deal-item--unknown {
+  border-left-color: var(--line-strong);
+}
+
+.deal-item__body {
+  min-width: 0;
+  flex: 1;
+}
+
+.deal-item__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px;
+  font-weight: 600;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.deal-item__value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.deal-item__detail {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.deal-item__tag {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  margin-right: 2px;
+}
+
+.deal-item__tag--green {
+  background: var(--green-soft);
+  color: var(--green-600);
+}
+
+.deal-item__tag--yellow {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.deal-item__tag--red {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.deal-item__tag--unknown {
+  background: var(--bg);
+  color: var(--muted);
+}
+
+.deal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 20px;
+  padding: 6px 14px 6px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #d7deeb;
+  font-size: 13px;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+
+.deal-badge:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.deal-badge strong {
+  color: #fff;
+}
+
+@media (max-width: 1180px) {
+  .deal-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .deal-top {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .deal-wrap {
+    padding: 0 12px;
+  }
+
+  .deal-groups {
+    grid-template-columns: 1fr;
+  }
+
+  .deal-verdict__score {
+    font-size: 34px;
+  }
+}
+
 /* Info tips */
 .term,
 .field__name {
@@ -1533,6 +1880,9 @@ select.field__input {
 @media (max-width: 920px) {
   .layout {
     grid-template-columns: 1fr;
+  }
+
+  .deal-wrap {
     margin-top: -28px;
   }
 
@@ -1635,5 +1985,14 @@ select.field__input {
   .layout {
     grid-template-columns: 1fr;
     margin: 0;
+  }
+
+  .deal-wrap {
+    margin: 0 0 16px;
+  }
+
+  .deal-inputs,
+  .deal-badge {
+    display: none;
   }
 }

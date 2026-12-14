@@ -70,6 +70,11 @@ export const LIMITS: Limits = {
     costInflationPct: { min: -5, max: 15 },
     sellingCostPct: { min: 0, max: 10 },
   },
+  deal: {
+    areaPricePerM2: { min: 0, max: 50_000 },
+    vveReserve: { min: 0, max: 50_000_000 },
+    vveUnits: { min: 0, max: 2_000, integer: true },
+  },
 }
 
 export function getLimit<S extends keyof Inputs>(section: S, key: string): FieldLimit | undefined {

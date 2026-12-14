@@ -4,6 +4,7 @@ import { eigenwoningforfait, effectiveDeductionRate, yearlyTaxEffect } from './t
 import { calculateTransferTax } from './costs'
 import { calculate } from './calculate'
 import { calculateRoi } from './roi'
+import { evaluateDeal } from './deal'
 import { TAX_CONFIG_2026, createDefaultInputs } from './config'
 import { formatEuro, parseNumber } from './format'
 import { sanitizeInputs, validateInputs } from './validate'
@@ -258,5 +259,58 @@ describe('buy versus rent break-even', () => {
     const y1 = r.years[0]
     expect(x.unrecoverable.interestAfterTax).toBeCloseTo((y1.interest - y1.taxBenefit) / 12, 6)
     expect(x.unrecoverable.owner).toBeCloseTo(x.unrecoverable.interestAfterTax + x.unrecoverable.ownerOnlyCosts + x.unrecoverable.opportunityCost, 6)
+  })
+})
+
+describe('deal check', () => {
+  const dealFor = (patch: (i: Inputs) => void = () => {}) => {
+    const i = withInputs(patch)
+    const r = calculate(i, cfg)
+    return evaluateDeal(i, r, calculateRoi(i, r))
+  }
+  const ratingOf = (d: ReturnType<typeof dealFor>, key: string) => d.criteria.find((c) => c.key === key)!.rating
+
+  it('rates price per m² against the area average', () => {
+    const at = (areaPricePerM2: number) => ratingOf(dealFor((i) => { i.property.price = 750_000; i.property.sizeM2 = 100; i.deal.areaPricePerM2 = areaPricePerM2 }), 'pricePerM2')
+    expect(at(7_500)).toBe('green')
+    expect(at(7_000)).toBe('yellow')
+    expect(at(6_500)).toBe('red')
+    expect(at(0)).toBe('unknown')
+  })
+
+  it('rates the foundation using the year built when unknown', () => {
+    expect(ratingOf(dealFor((i) => { i.deal.foundation = 'unknown'; i.property.yearBuilt = 1905 }), 'foundation')).toBe('red')
+    expect(ratingOf(dealFor((i) => { i.deal.foundation = 'unknown'; i.property.yearBuilt = 1998 }), 'foundation')).toBe('yellow')
+    expect(ratingOf(dealFor((i) => { i.deal.foundation = 'wood-restored' }), 'foundation')).toBe('green')
+  })
+
+  it('rates the VvE reserve per home and skips it without units', () => {
+    expect(ratingOf(dealFor((i) => { i.deal.vveReserve = 200_000; i.deal.vveUnits = 20 }), 'reserve')).toBe('green')
+    expect(ratingOf(dealFor((i) => { i.deal.vveReserve = 60_000; i.deal.vveUnits = 20 }), 'reserve')).toBe('yellow')
+    expect(ratingOf(dealFor((i) => { i.deal.vveReserve = 20_000; i.deal.vveUnits = 20 }), 'reserve')).toBe('red')
+    expect(ratingOf(dealFor((i) => { i.deal.vveUnits = 0 }), 'reserve')).toBe('unknown')
+  })
+
+  it('computes a weighted score and never shows green overall with a red factor', () => {
+    const good = dealFor()
+    const known = good.criteria.filter((c) => c.rating !== 'unknown')
+    const points = { green: 100, yellow: 50, red: 0 } as const
+    const expected = known.reduce((s, c) => s + c.weight * points[c.rating as keyof typeof points], 0) / known.reduce((s, c) => s + c.weight, 0)
+    expect(good.score).toBe(Math.round(expected))
+
+    const withRed = dealFor((i) => { i.deal.specialLevyExpected = true })
+    expect(withRed.counts.red).toBeGreaterThan(0)
+    expect(withRed.rating).not.toBe('green')
+
+    const bad = dealFor((i) => {
+      i.deal.foundation = 'problems'
+      i.deal.vveActive = false
+      i.deal.mjop = 'none'
+      i.deal.vveReserve = 0
+      i.deal.specialLevyExpected = true
+      i.property.energyLabel = 'F'
+      i.deal.areaPricePerM2 = 5_000
+    })
+    expect(bad.rating).toBe('red')
   })
 })

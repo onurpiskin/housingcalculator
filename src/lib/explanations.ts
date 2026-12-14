@@ -2,6 +2,7 @@ import type { CalculationResult, Inputs, RunningCategory, TaxConfig } from './ty
 import { eigenwoningforfait } from './tax'
 import { formatEuro, formatNumber, formatPercent } from './format'
 import { calculateRoi } from './roi'
+import { evaluateDeal, SCORE_GREEN, SCORE_RED, type DealCriterionKey } from './deal'
 
 export interface InfoCtx {
   i: Inputs
@@ -22,6 +23,21 @@ export interface Explanation {
 const eu = (v: number) => formatEuro(v)
 const e0 = (v: number) => formatEuro(v, 0)
 const pc = (fraction: number, d = 2) => formatPercent(fraction, d)
+const dealFor = ({ i, r }: InfoCtx) => evaluateDeal(i, r, calculateRoi(i, r))
+const RATING_WORD = { green: 'Green', yellow: 'Yellow', red: 'Red', unknown: 'Not rated' } as const
+
+const dealEntry = (key: DealCriterionKey, what: string, why: string, source?: { label: string; url: string }) => (ctx: InfoCtx): Explanation => {
+  const c = dealFor(ctx).criteria.find((x) => x.key === key)
+  return {
+    title: c?.label ?? key,
+    nl: c?.labelNl,
+    what,
+    why,
+    calc: c ? [...c.calc, `Rating: ${RATING_WORD[c.rating]}. ${c.detail}`, ...c.thresholds] : undefined,
+    source,
+  }
+}
+
 const yesNo = (b: boolean) => (b ? 'yes' : 'no')
 
 const SRC = {
@@ -820,6 +836,40 @@ const ENTRIES = {
   'cfg.maxLtv': ({ c }) => ({ title: 'Maximum loan-to-value', what: 'The share of the market value a lender may finance.', calc: [`${pc(c.lending.maxLtv, 0)}`] }),
   'cfg.testRate': ({ c }) => ({ title: 'Test rate', nl: 'Toetsrente', what: 'Minimum rate lenders use to test affordability when the fixed period is under 10 years.', calc: [`${pc(c.lending.testRate)}`], source: SRC.afm }),
   'cfg.housingRatio': ({ c }) => ({ title: 'Housing cost ratio', nl: 'Financieringslastpercentage', what: 'Share of gross income that may go to gross mortgage costs. Real lenders use Nibud tables that vary by income and rate.', calc: [`${pc(c.lending.housingCostRatio, 1)} (simplified)`] }),
+
+  'deal.overall': (ctx) => {
+    const d = dealFor(ctx)
+    return {
+      title: 'Deal check',
+      what: 'A traffic-light summary of price, building, VvE and your finances. Each factor is green, yellow or red.',
+      why: 'It flags what to check or negotiate before you bid. It does not replace a building inspection, the VvE documents or advice from a buyer\'s agent.',
+      calc: [
+        `Points: green 100, yellow 50, red 0, weighted per factor (price per m² and foundation count triple, minor factors single)`,
+        `Weighted average of ${d.criteria.length - d.counts.unknown} rated factors = ${d.score}/100`,
+        `Green: ${d.counts.green}, yellow: ${d.counts.yellow}, red: ${d.counts.red}${d.counts.unknown ? `, not rated: ${d.counts.unknown}` : ''}`,
+        `Overall green needs ${SCORE_GREEN}+ and no red factor. Below ${SCORE_RED} is red.`,
+      ],
+    }
+  },
+  'deal.areaPrice': ({ i }) => ({
+    title: 'Area price per m²',
+    nl: 'Gemiddelde m²-prijs in de buurt',
+    what: 'The average sold price per m² for similar homes in the same neighbourhood.',
+    why: 'This is the benchmark for the price per m² check. Prices differ a lot between Amsterdam neighbourhoods, so use local sales, not the city average.',
+    calc: [`Current benchmark: ${e0(i.deal.areaPricePerM2)}/m²`, 'Sources: recent sales on Funda (Verkocht filter), your buyer\'s agent or NVM figures for the postcode'],
+  }),
+  'deal.pricePerM2': dealEntry('pricePerM2', 'Asking price divided by the living area (gebruiksoppervlakte wonen).', 'The quickest way to compare a home with recent sales nearby.'),
+  'deal.woz': dealEntry('woz', 'The asking price compared with the municipal WOZ valuation.', 'A large premium over the WOZ can mean the price is stretched. The WOZ trails the market, so a moderate premium is normal.', SRC.woz),
+  'deal.energy': dealEntry('energy', 'The official energy label of the apartment.', 'It drives your energy bill, and some lenders give a lower rate or extra budget for efficient homes.', { label: 'EP-online: energielabel opzoeken', url: 'https://www.ep-online.nl/' }),
+  'deal.foundation': dealEntry('foundation', 'What the building stands on. Many pre-1970 Amsterdam buildings use wooden piles that can rot when groundwater drops.', 'Foundation restoration is one of the largest costs an owner can face, often tens of thousands of euros per apartment.', { label: 'Duurzaam Wonen Amsterdam: funderingsherstel', url: 'https://duurzaamwonen.amsterdam/vve/gebouw-verbeteringen/woningkwaliteit/fundering/funderingsherstel' }),
+  'deal.groundLease': dealEntry('groundLease', 'Whether you own the land or pay the municipality for using it.', 'A canon or a short buy-off period is a cost now or later, and lowers what the next buyer will pay.', SRC.erfpacht),
+  'deal.vveActive': dealEntry('vveActive', 'The homeowners\' association: does it meet, keep accounts and maintain the building?', 'An inactive VvE usually means overdue maintenance and no savings, which you inherit.', SRC.vve),
+  'deal.mjop': dealEntry('mjop', 'The long-term maintenance plan (meerjarenonderhoudsplan): which works are due and what they cost.', 'It shows whether the reserve and monthly contribution are enough. Ask for it with the VvE minutes.', SRC.vve),
+  'deal.reserve': dealEntry('reserve', 'The VvE savings for future maintenance, divided by the number of homes.', 'A healthy reserve means large works like roof or facade repairs are paid without an extra bill.', SRC.vve),
+  'deal.vveContribution': dealEntry('vveContribution', 'Your monthly VvE contribution per m² of living area.', 'Very low can mean too little saving. Very high can mean expensive services or works being paid off.'),
+  'deal.specialLevy': dealEntry('specialLevy', 'An extra one-time payment the VvE has decided or plans, for example for large works.', 'Decided levies are often for the buyer\'s account unless agreed otherwise. Check the minutes and negotiate.'),
+  'deal.affordability': dealEntry('affordability', 'Your total monthly housing cost as a share of gross monthly income, and the mortgage versus the indicative maximum.', 'High housing costs leave less room for savings and setbacks.'),
+  'deal.breakEven': dealEntry('breakEven', 'How long until buying beats renting a similar home, from the buy versus rent section.', 'A short break-even makes the purchase less dependent on how long you stay.'),
 
   'roi.breakEven': ({ i, r }) => {
     const x = calculateRoi(i, r)

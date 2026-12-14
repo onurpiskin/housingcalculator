@@ -128,6 +128,27 @@ export interface RoiInputs {
   sellingCostPct: number
 }
 
+export type MjopStatus = 'current' | 'outdated' | 'none' | 'unknown'
+
+export type FoundationStatus = 'concrete' | 'wood-restored' | 'wood-good' | 'wood-unknown' | 'problems' | 'unknown'
+
+/** Property quality details for the deal check (traffic-light indicator). */
+export interface DealInputs {
+  /** Average sold price per m² for similar homes in the neighbourhood. */
+  areaPricePerM2: number
+  /** The VvE is active: registered, meets yearly and keeps accounts. */
+  vveActive: boolean
+  /** Status of the long-term maintenance plan (meerjarenonderhoudsplan). */
+  mjop: MjopStatus
+  /** Total VvE reserve fund (reservefonds), in euros. */
+  vveReserve: number
+  /** Number of apartments in the VvE. */
+  vveUnits: number
+  /** An extra one-time VvE contribution or large uncovered works are expected. */
+  specialLevyExpected: boolean
+  foundation: FoundationStatus
+}
+
 export interface Inputs {
   property: PropertyInputs
   buyer: BuyerInputs
@@ -136,6 +157,7 @@ export interface Inputs {
   running: RunningInputs
   groundLease: GroundLeaseInputs
   roi: RoiInputs
+  deal: DealInputs
 }
 
 export interface IncomeBracket {

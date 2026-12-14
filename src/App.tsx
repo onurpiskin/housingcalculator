@@ -6,6 +6,9 @@ import { Hero } from './components/dashboard/Hero'
 import { MonthlyCard, TaxCard, UpfrontCard } from './components/dashboard/Cards'
 import { AmortizationCard, CompareCard, LongTermCard } from './components/dashboard/LongTerm'
 import { RoiCard } from './components/dashboard/Roi'
+import { DealCard } from './components/dashboard/Deal'
+import { calculateRoi } from './lib/roi'
+import { evaluateDeal } from './lib/deal'
 import { InputsPanel } from './components/inputs/InputsPanel'
 import { AssumptionsPanel } from './components/inputs/AssumptionsPanel'
 
@@ -13,6 +16,7 @@ export default function App() {
   const calc = useCalculator()
   const r = calc.deferredResult
   const errorCount = Object.keys(calc.errors).length
+  const deal = useMemo(() => evaluateDeal(calc.safeInputs, r, calculateRoi(calc.safeInputs, r)), [calc.safeInputs, r])
   const infoCtx = useMemo(() => ({ i: calc.safeInputs, r: calc.result, c: calc.config }), [calc.safeInputs, calc.result, calc.config])
 
   return (
@@ -32,7 +36,11 @@ export default function App() {
       </header>
 
       <main id="top">
-        <Hero calc={calc} />
+        <Hero calc={calc} deal={deal} />
+
+        <section className="deal-wrap" aria-label="Deal check">
+          <DealCard calc={calc} deal={deal} />
+        </section>
 
         <div className="layout">
           <aside className="layout__inputs" aria-label="Calculator inputs">

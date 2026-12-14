@@ -4,6 +4,7 @@ import type { CalculationResult, Inputs, TaxConfig } from './types'
 import { formatEuro, formatNumber, formatPercent } from './format'
 import { CITY_OPTIONS, PROPERTY_TYPE_OPTIONS } from './config'
 import { calculateRoi } from './roi'
+import { evaluateDeal } from './deal'
 
 // The built-in PDF fonts use WinAnsi encoding, so swap characters it lacks.
 const pdfText = (s: string) =>
@@ -20,6 +21,7 @@ const GREEN: [number, number, number] = [16, 163, 127]
 export function buildPdf(inputs: Inputs, result: CalculationResult, config: TaxConfig): jsPDF {
   const doc = new jsPDF({ unit: 'pt', format: 'a4' })
   const roi = calculateRoi(inputs, result)
+  const deal = evaluateDeal(inputs, result, roi)
   const pageWidth = doc.internal.pageSize.getWidth()
   const margin = 40
 
@@ -73,6 +75,7 @@ export function buildPdf(inputs: Inputs, result: CalculationResult, config: TaxC
         `Break-even vs renting at ${eur(inputs.roi.rentPerMonth, 0)} per month`,
         roi.breakEvenExact !== null ? `about ${formatNumber(Math.max(roi.breakEvenExact, 0.1), 1)} years` : `not within ${roi.years.length} years`,
       ],
+      ['Deal check', pdfText(`${deal.score}/100 (${deal.rating}): ${deal.verdict}`)],
     ],
     didParseCell: (data) => {
       if (data.section === 'body' && [4, 9, 10].includes(data.row.index)) {
@@ -83,6 +86,22 @@ export function buildPdf(inputs: Inputs, result: CalculationResult, config: TaxC
   })
 
   const y = () => (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 18
+
+  const RATING_RGB = { green: [34, 197, 139], yellow: [214, 158, 30], red: [220, 60, 60], unknown: [140, 148, 168] } as const
+  autoTable(doc, {
+    ...common,
+    startY: y(),
+    head: [['Deal check', 'Value', 'Rating']],
+    columnStyles: { 1: { halign: 'right' }, 2: { halign: 'center' } },
+    body: deal.criteria.map((c) => [pdfText(`${c.label}: ${c.detail}`), pdfText(c.value), c.rating === 'unknown' ? 'not rated' : c.rating]),
+    didParseCell: (data) => {
+      if (data.section === 'body' && data.column.index === 2) {
+        const c = deal.criteria[data.row.index]
+        data.cell.styles.textColor = [...RATING_RGB[c.rating]]
+        data.cell.styles.fontStyle = 'bold'
+      }
+    },
+  })
 
   autoTable(doc, {
     ...common,

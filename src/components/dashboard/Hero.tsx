@@ -4,8 +4,10 @@ import { NumberField } from '../ui/NumberField'
 import { SelectField } from '../ui/controls'
 import { CITY_OPTIONS } from '../../lib/config'
 import { InfoTip } from '../ui/InfoTip'
+import type { DealResult } from '../../lib/deal'
+import { TrafficLight } from './Deal'
 
-export function Hero({ calc }: { calc: Calculator }) {
+export function Hero({ calc, deal }: { calc: Calculator; deal: DealResult }) {
   const { inputs, result: r, errors, update, setCity } = calc
   const price = inputs.property.price
 
@@ -47,6 +49,12 @@ export function Hero({ calc }: { calc: Calculator }) {
             Enter a price and see the cash you need, your gross and net mortgage payment, the estimated tax benefit and
             the full monthly cost of owning the home.
           </p>
+          <a className={`deal-badge deal-badge--${deal.rating}`} href="#deal">
+            <TrafficLight rating={deal.rating} size="sm" />
+            <span>
+              Deal check <strong>{deal.score}/100</strong> · {deal.verdict}
+            </span>
+          </a>
           <div className="hero__controls">
             <NumberField
               label="Purchase price" info="property.price"

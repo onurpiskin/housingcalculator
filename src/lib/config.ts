@@ -81,6 +81,22 @@ export const ENERGY_LABEL_OPTIONS = [
  * and Waternet / AGV tariff sheets. Other cities use rough national averages and
  * should be checked against the local tax bill.
  */
+export const MJOP_OPTIONS = [
+  { value: 'current', label: 'Up to date (under 5 years)' },
+  { value: 'outdated', label: 'Over 5 years old' },
+  { value: 'none', label: 'No MJOP' },
+  { value: 'unknown', label: 'Unknown' },
+] as const
+
+export const FOUNDATION_OPTIONS = [
+  { value: 'concrete', label: 'Concrete piles or slab' },
+  { value: 'wood-restored', label: 'Wooden piles, restored' },
+  { value: 'wood-good', label: 'Wooden piles, inspected and good' },
+  { value: 'wood-unknown', label: 'Wooden piles, condition unknown' },
+  { value: 'problems', label: 'Known problems or restoration planned' },
+  { value: 'unknown', label: 'Unknown' },
+] as const
+
 export const CITY_PRESETS: Record<
   string,
   Pick<
@@ -210,6 +226,15 @@ export function createDefaultInputs(currentYear = new Date().getFullYear()): Inp
       investReturnPct: 4,
       costInflationPct: 2,
       sellingCostPct: 1.5,
+    },
+    deal: {
+      areaPricePerM2: 7_800,
+      vveActive: true,
+      mjop: 'current',
+      vveReserve: 120_000,
+      vveUnits: 24,
+      specialLevyExpected: false,
+      foundation: 'concrete',
     },
   }
 }
