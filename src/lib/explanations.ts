@@ -2,6 +2,7 @@ import type { CalculationResult, Inputs, RunningCategory, TaxConfig } from './ty
 import { eigenwoningforfait } from './tax'
 import { formatEuro, formatNumber, formatPercent } from './format'
 import { calculateRoi } from './roi'
+import { calculateForecast } from './forecast'
 import { evaluateDeal, SCORE_GREEN, SCORE_RED, type DealCriterionKey } from './deal'
 
 export interface InfoCtx {
@@ -155,18 +156,19 @@ const ENTRIES = {
     title: 'Total monthly cost of ownership',
     nl: 'Totale woonlasten',
     what: 'Net mortgage payment plus all running costs: VvE, local taxes, insurance, maintenance, utilities and ground lease.',
-    why: 'Compare this with your current rent or budget. It is what living in the apartment costs each month in year 1.',
+    why: 'Compare this with your current rent or budget. This is the regular year-1 monthly baseline. Major works are separate one-off cash flows, not included here.',
     calc: [`Net mortgage ${eu(r.firstMonth.net)} + running costs ${eu(r.runningMonthlyTotal)} = ${eu(r.totalMonthly)}`],
   }),
   'kpi.totalSpend': ({ i, r }) => ({
     title: 'Total spend over the term',
-    what: `Everything you pay over ${i.mortgage.durationYears} years: upfront cash, all mortgage payments after the estimated tax benefit, and running costs.`,
-    why: 'Running costs are at today’s prices without inflation. The figure does not subtract the value of the home you own at the end.',
+    what: `Everything you pay over ${i.mortgage.durationYears} years: upfront cash, all mortgage payments after the estimated tax benefit, running costs and entered major works within the mortgage term.`,
+    why: 'Routine running costs are at today’s prices without inflation. Major works use Cost inflation. Works beyond the mortgage term appear in the separate ownership forecast. No home value is subtracted.',
     calc: [
       `Upfront cash ${e0(r.totalCashRequired)}`,
       `+ gross payments ${e0(r.totals.grossPayments)} (interest ${e0(r.totals.interest)} + principal ${e0(r.totals.principal)})`,
       `− tax benefit ${e0(r.totals.taxBenefit)}`,
       `+ running costs ${e0(r.totals.runningCosts)}`,
+      `+ major works within the mortgage term ${e0(r.totals.majorWorks)}`,
       `= ${e0(r.totals.totalSpend)}`,
     ],
   }),
@@ -877,14 +879,14 @@ const ENTRIES = {
     return {
       title: 'Break-even year',
       nl: 'Omslagpunt kopen versus huren',
-      what: 'The first year from which buying leaves you wealthier than renting a comparable home and investing your savings, and stays that way until the end of the term.',
+      what: 'The first year from which buying leaves you wealthier than renting a comparable home and investing your savings, and stays that way through the selected ownership horizon.',
       why: 'Buying has high entry and exit costs. If you might move before this point, renting is likely cheaper. After it, owning pays off.',
       calc: [
         `Day 1, if you sold right away: ${e0(r.price)} − ${pc(i.roi.sellingCostPct / 100, 1)} selling costs − ${e0(r.mortgage)} mortgage = ${e0(x.start.ownerNetWorth)}`,
         `Renter keeps the cash instead: ${e0(r.totalCashRequired)}. Starting gap: ${e0(x.start.advantage)}`,
-        'Each year: owner pays net mortgage + owner-only costs, renter pays rent. Whoever pays less invests the difference.',
+        'Each year: owner pays net mortgage + owner-only costs + major works due that year, renter pays rent. Whoever pays less invests the difference, using a mid-year convention.',
         at === null
-          ? `Owning does not stay ahead within ${r.years.length} years with these assumptions.`
+          ? `Owning does not stay ahead within ${x.years.length} years with these assumptions.`
           : `Owning is ahead from year ${at} (${x.years[at - 1].calendarYear}), about ${formatNumber(x.breakEvenExact ?? at, 1)} years after buying.`,
       ],
     }
@@ -910,8 +912,8 @@ const ENTRIES = {
     const x = calculateRoi(i, r)
     const y = x.years.at(-1)
     return {
-      title: 'Advantage at the end of the term',
-      what: 'Owner net worth minus renter net worth when the mortgage is fully repaid.',
+      title: 'Advantage at the selected horizon',
+      what: `Owner net worth minus renter net worth after ${x.years.length} years, including major works paid within that horizon. Mortgage payments stop after year ${i.mortgage.durationYears}.`,
       why: 'Over long periods small differences in value growth and investment return compound. Treat this as a scenario, not a forecast.',
       calc: y
         ? [`Owner: ${e0(y.ownerNetWorth)} (home ${e0(y.netSaleProceeds)} after selling costs, savings ${e0(y.ownerPortfolio)})`, `Renter: ${e0(y.renterNetWorth)}`, `Advantage: ${e0(y.advantage)}`]
@@ -925,11 +927,11 @@ const ENTRIES = {
       title: 'Upfront cash recovered',
       nl: 'Eigen geld terug bij verkoop',
       what: 'The first year in which selling the home, after selling costs and repaying the mortgage, returns at least the cash you put in at the start.',
-      why: 'Purchase costs are lost on day one. Repayments and value growth earn them back. This ignores monthly costs and rent, so it is a lower bound for the break-even year.',
+      why: 'Purchase costs are lost on day one. Repayments and value growth earn them back. This ignores ongoing costs, major works and rent. Use buy-versus-rent for the full comparison.',
       calc: [
         `Cash put in: ${e0(r.downPayment)} own contribution + ${e0(r.oneTimeTotal)} costs = ${e0(r.totalCashRequired)}`,
         y === null
-          ? `Not reached within ${r.years.length} years.`
+          ? `Not reached within ${x.years.length} years.`
           : `Year ${y}: ${e0(x.years[y - 1].netSaleProceeds)} after selling, which is at least ${e0(r.totalCashRequired)}`,
       ],
     }
@@ -939,12 +941,13 @@ const ENTRIES = {
     return {
       title: 'Unrecoverable costs, year 1',
       nl: 'Verloren woonlasten',
-      what: 'Money you spend on housing and never get back. For a renter that is the rent. For an owner it is interest after tax, owner-only costs and the return you give up on your own contribution.',
-      why: 'Principal repayment is not a cost: it becomes equity. Comparing unrecoverable costs is a fair way to compare owning with renting month by month.',
+      what: 'Money you spend on housing and never get back. For an owner: interest after tax, owner-only costs, year-1 major works and lost return on your own contribution.',
+      why: 'Principal repayment becomes equity; major works do not. This monthly equivalent divides year-1 works by 12 for comparison only. It does not change your regular monthly bills.',
       calc: [
         `Interest after tax benefit: ${eu(u.interestAfterTax)}`,
         `Owner-only costs (VvE, OZB, sewer, owner water levy, insurance, maintenance, canon): ${eu(u.ownerOnlyCosts)}`,
         `Lost return: ${e0(r.downPayment)} × ${pc(i.roi.investReturnPct / 100, 1)} ÷ 12 = ${eu(u.opportunityCost)}`,
+        `Year-1 major works divided by 12: ${eu(u.majorWorks)}`,
         `Owner total: ${eu(u.owner)} per month vs rent ${eu(u.renter)}`,
         `Not included: one-time purchase costs (${e0(r.oneTimeTotal)}). Expected value growth offsets about ${eu(u.appreciation)} per month.`,
       ],
@@ -985,7 +988,7 @@ const ENTRIES = {
     const x = calculateRoi(i, r)
     return {
       title: 'Cost inflation',
-      what: 'Yearly increase applied to owner-only running costs: VvE, OZB, sewer levy, owner water levy, home insurance and maintenance.',
+      what: 'Yearly increase applied to owner-only running costs and major-work owner shares entered in today’s euros. Not applied to mortgage payments or canon. Shared living costs stay at today’s prices.',
       why: 'VvE contributions and local taxes usually rise with inflation. The mortgage payment does not.',
       calc: [`Year 1: ${e0(x.ownerOnlyRunningYear1)} per year, growing ${pc(i.roi.costInflationPct / 100, 1)} per year`],
     }
@@ -997,6 +1000,59 @@ const ENTRIES = {
     why: 'Counted in the owner net worth every year, so the break-even reflects what you would actually walk away with.',
     calc: [`Today: ${e0(r.price)} × ${pc(i.roi.sellingCostPct / 100, 1)} = ${e0(r.price * i.roi.sellingCostPct / 100)}`],
   }),
+  'forecast.works': ({ i, r }) => {
+    const forecast = calculateForecast(i, r)
+    return {
+      title: 'Incremental major-work owner share',
+      what: 'Your own additional payment for a repair, improvement or foundation work, after VvE funding and every contribution or budget already included elsewhere. Use your allocation, not the whole-building cost.',
+      why: 'Use an MJOP, VvE decision or specialist estimate. No amount or foundation risk is inferred. Costs are scenarios, not appraisals or guaranteed bills, and do not increase equity or appreciation.',
+      calc: [
+        `${forecast.works.length} works entered. Within ${forecast.horizon} years: ${e0(forecast.majorWorks)} projected.`,
+        `Beyond the selected horizon: ${e0(forecast.beyondHorizonTotal)}.`,
+        'No works are added to the loan, upfront cash or routine monthly maintenance.',
+      ],
+      source: SRC.vve,
+    }
+  },
+  'forecast.timing': ({ i, r }) => {
+    const forecast = calculateForecast(i, r)
+    return {
+      title: 'Payment year and inflation basis',
+      what: 'Ownership years run from 1 to 50. Enter owner shares in today’s euros, not already-inflated future euros. Costs count once in their selected year.',
+      why: 'Year 1 uses today’s amount. Year N uses N minus 1 annual increases, reusing Cost inflation from buy-versus-rent.',
+      calc: [
+        `Inflation: ${pc(i.roi.costInflationPct / 100, 1)} per year. Ownership year 1 = ${i.mortgage.startYear}.`,
+        ...forecast.works.map((item) =>
+          `Year ${item.year} (${item.calendarYear}): ${eu(item.ownerShare)} × (1 + ${pc(i.roi.costInflationPct / 100, 1)})^${item.year - 1} = ${eu(item.projectedCost)}`,
+        ),
+      ],
+    }
+  },
+  'forecast.horizon': ({ i, r }) => {
+    const forecast = calculateForecast(i, r)
+    return {
+      title: 'Ownership forecast horizon',
+      what: 'Choose up to 50 years for both ownership cash flow and buy-versus-rent, independently of the mortgage schedule. By default it follows the mortgage term.',
+      why: 'A late major-work payment can change when buying stays ahead. Extend the horizon to include it; excluded works are listed explicitly.',
+      calc: [
+        `Selected horizon: ${forecast.horizon} years. Mortgage payoff: year ${i.mortgage.durationYears}.`,
+        `Outside this horizon: ${forecast.beyondHorizon.length} works, ${e0(forecast.beyondHorizonTotal)} projected.`,
+      ],
+    }
+  },
+  'forecast.spend': ({ i, r }) => {
+    const forecast = calculateForecast(i, r)
+    return {
+      title: 'Cumulative ownership spend',
+      what: 'Upfront cash plus yearly net mortgage payments, all running costs and major works due within the selected horizon. Not net of resale value and not discounted.',
+      why: 'Owner-only running costs and works use Cost inflation; shared costs stay at today’s prices. Canon follows your lease settings. After payoff there is no mortgage payment or interest deduction. Existing forfait/Hillen and deductible canon rules remain constant, not a prediction of future tax law.',
+      calc: [
+        `Horizon: ${forecast.horizon} years; owner-only running costs in year 1: ${eu(forecast.ownerOnlyRunningYear1)}.`,
+        `Baseline ${eu(forecast.baselineSpend)} + works ${eu(forecast.majorWorks)} = ${eu(forecast.totalSpend)}.`,
+        `Upfront cash included once: ${eu(r.totalCashRequired)}. Cost inflation: ${pc(i.roi.costInflationPct / 100, 1)}.`,
+      ],
+    }
+  },
 } satisfies Record<string, (ctx: InfoCtx) => Explanation>
 
 export type InfoKey = keyof typeof ENTRIES

@@ -20,6 +20,10 @@ An apartment purchase calculator for the Netherlands, with Amsterdam-specific co
 - Tax estimate: interest minus eigenwoningforfait, capped deduction rate, the 30-year limit and the Hillen phase-out.
 - Dashboard with donut, balance and equity, and interest versus principal charts.
 - Buy versus rent break-even: compares net worth when buying with renting a similar home and investing the upfront cash. Shows the break-even year, when selling returns your upfront cash, year-1 unrecoverable costs, a net worth chart and sensitivity to value growth. Rent, rent increase, return on savings, cost inflation and selling costs are adjustable.
+- Editable major-works forecast: add repairs, improvements or foundation work in ownership years 1–50. Enter only your incremental owner share in today's euros after VvE funding, contributions and budgets already counted. No automatic amounts or inferred foundation costs. Use MJOP, VvE or specialist estimates, not the whole-building bill.
+- Independent ownership/buy-versus-rent horizon up to 50 years, defaulting to the mortgage term for existing scenarios. Year-by-year cash flow shows baseline and spend including works, with excluded later works listed explicitly. Mortgage cards and amortization keep their original term.
+- Works are inflated with the existing Cost inflation assumption by `(1 + rate)^(year - 1)` and paid once in their selected year. Do not enter already-inflated future-euro amounts. They affect spend and buy-versus-rent (and its existing Deal check criterion), not equity, appreciation, borrowing, tax deductions or routine monthly maintenance. ROI retains its mid-year investment convention.
+- After payoff, the forecast has zero mortgage payment and interest deduction. Canon follows the existing lease settings. Existing forfait/Hillen and deductible canon assumptions continue with current rules held constant. Owner-only running costs inflate; shared living costs stay at today's prices and canon is uninflated. The mortgage-term overview keeps routine costs at today's prices and adds projected works within that term. PDF export includes forecast inputs, totals and yearly cash flow. These are scenarios, not appraisals, guaranteed bills or predictions of future tax law.
 - Scenario comparison by price, interest rate or own contribution.
 - Yearly and monthly amortization schedule.
 - PDF export, named saved calculations, automatic persistence and reset (all in localStorage).
@@ -77,6 +81,7 @@ src/
     calculate.ts  Combines everything into one result
     deal.ts       Deal check ratings and score
     roi.ts        Buy versus rent break-even model
+    forecast.ts   Major works and ownership cash flow through 50 years
     validate.ts   Field limits, validation and sanitizing
     storage.ts    localStorage persistence
     pdf.ts        PDF export (jsPDF)

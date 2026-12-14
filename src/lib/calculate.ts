@@ -10,6 +10,7 @@ import {
   sumItems,
 } from './costs'
 import { formatEuro } from './format'
+import { projectMajorWorks } from './forecast'
 
 /**
  * Full calculation. Expects sanitized inputs (see `sanitizeInputs`).
@@ -43,8 +44,8 @@ export function calculate(inputs: Inputs, cfg: TaxConfig): CalculationResult {
   })
   const growth = property.appreciationPct / 100
 
-  const years: YearRow[] = []
-  for (let y = 1; y <= m.durationYears; y++) {
+  const ownershipYears: YearRow[] = []
+  for (let y = 1; y <= 50; y++) {
     const t = yearTotals[y - 1] ?? { payment: 0, interest: 0, principal: 0, endBalance: 0 }
     const calendarYear = m.startYear + y - 1
     const canon = groundLeaseForYear(inputs, calendarYear)
@@ -61,7 +62,7 @@ export function calculate(inputs: Inputs, cfg: TaxConfig): CalculationResult {
       cfg,
     })
     const propertyValue = price * (1 + growth) ** y
-    years.push({
+    ownershipYears.push({
       year: y,
       calendarYear,
       payment: t.payment,
@@ -77,6 +78,7 @@ export function calculate(inputs: Inputs, cfg: TaxConfig): CalculationResult {
       groundLease: canon,
     })
   }
+  const years = ownershipYears.slice(0, m.durationYears)
 
   const first = schedule[0]
   const y1 = years[0]
@@ -101,6 +103,10 @@ export function calculate(inputs: Inputs, cfg: TaxConfig): CalculationResult {
   const totalBenefit = years.reduce((s, y) => s + y.taxBenefit, 0)
   const runningOverTerm = years.reduce((s, y) => s + runningExLease + y.groundLease, 0)
   const totalCashRequired = downPayment + oneTimeTotal
+  const baselineSpend = totalCashRequired + grossPayments - totalBenefit + runningOverTerm
+  const majorWorks = projectMajorWorks(inputs)
+    .filter((item) => item.year <= m.durationYears)
+    .reduce((sum, item) => sum + item.projectedCost, 0)
 
   // Tax eligibility
   const reasons: string[] = []
@@ -155,6 +161,7 @@ export function calculate(inputs: Inputs, cfg: TaxConfig): CalculationResult {
     totalCashRequired,
     schedule,
     years,
+    ownershipYears,
     firstMonth,
     runningItems,
     runningMonthlyTotal,
@@ -179,7 +186,9 @@ export function calculate(inputs: Inputs, cfg: TaxConfig): CalculationResult {
       taxBenefit: totalBenefit,
       netPayments: grossPayments - totalBenefit,
       runningCosts: runningOverTerm,
-      totalSpend: totalCashRequired + grossPayments - totalBenefit + runningOverTerm,
+      baselineSpend,
+      majorWorks,
+      totalSpend: baselineSpend + majorWorks,
     },
     warnings,
   }

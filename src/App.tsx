@@ -6,6 +6,7 @@ import { Hero } from './components/dashboard/Hero'
 import { MonthlyCard, TaxCard, UpfrontCard } from './components/dashboard/Cards'
 import { AmortizationCard, CompareCard, LongTermCard } from './components/dashboard/LongTerm'
 import { RoiCard } from './components/dashboard/Roi'
+import { OwnershipForecast } from './components/dashboard/OwnershipForecast'
 import { DealPage } from './components/deal/DealPage'
 import { ROUTE_HREF, useRoute } from './hooks/useRoute'
 import { InputsPanel } from './components/inputs/InputsPanel'
@@ -83,6 +84,7 @@ export default function App() {
                 <MonthlyCard result={r} />
                 <TaxCard result={r} maxRate={calc.config.incomeTax.maxDeductionRate} />
                 <LongTermCard result={r} durationYears={calc.safeInputs.mortgage.durationYears} />
+                <OwnershipForecast calc={calc} />
                 <RoiCard calc={calc} />
                 <CompareCard inputs={calc.safeInputs} config={calc.config} />
                 <AmortizationCard result={r} />

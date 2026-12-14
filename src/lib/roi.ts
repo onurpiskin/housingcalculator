@@ -1,12 +1,11 @@
 import type { CalculationResult, Inputs } from './types'
-
-/** Running cost items only an owner pays. A renter pays the rest (utilities, internet, contents insurance, waste and resident levies) too. */
-export const OWNER_ONLY_KEYS = ['vve', 'ozb', 'sewer', 'building', 'maintenance'] as const
+import { calculateForecast } from './forecast'
+export { OWNER_ONLY_KEYS } from './forecast'
 
 export interface RoiYear {
   year: number
   calendarYear: number
-  /** Net mortgage payment plus owner-only running costs and ground lease. */
+  /** Net mortgage payment plus owner-only running costs, ground lease and major works. */
   ownerOutflow: number
   rent: number
   /** Positive when owning costs more than renting that year. */
@@ -28,7 +27,7 @@ export interface RoiResult {
   /** Year 0: just after buying. */
   start: { ownerNetWorth: number; renterNetWorth: number; advantage: number; sellingCost: number }
   years: RoiYear[]
-  /** First year from which owning stays ahead of renting until the end of the term. */
+  /** First year from which owning stays ahead through the selected ownership horizon. */
   breakEvenYear: number | null
   /** Interpolated break-even in years, for example 6.4. */
   breakEvenExact: number | null
@@ -40,6 +39,7 @@ export interface RoiResult {
     interestAfterTax: number
     ownerOnlyCosts: number
     opportunityCost: number
+    majorWorks: number
     appreciation: number
     renter: number
   }
@@ -49,13 +49,11 @@ export function calculateRoi(inputs: Inputs, r: CalculationResult): RoiResult {
   const roi = inputs.roi
   const ret = roi.investReturnPct / 100
   const rentGrowth = roi.rentIncreasePct / 100
-  const inflation = roi.costInflationPct / 100
   const sell = roi.sellingCostPct / 100
   const midYear = Math.sqrt(1 + ret)
 
-  const item = (key: string) => r.runningItems.find((x) => x.key === key)?.annual ?? 0
-  const waterOwnerLevyYear1 = (inputs.property.wozValue * inputs.running.waterSystemOwnerRatePct) / 100
-  const ownerOnlyRunningYear1 = OWNER_ONLY_KEYS.reduce((s, k) => s + item(k), 0) + waterOwnerLevyYear1
+  const forecast = calculateForecast(inputs, r)
+  const { waterOwnerLevyYear1, ownerOnlyRunningYear1 } = forecast
 
   const startOwner = r.price * (1 - sell) - r.mortgage
   const start = {
@@ -67,9 +65,8 @@ export function calculateRoi(inputs: Inputs, r: CalculationResult): RoiResult {
 
   let ownerPortfolio = 0
   let renterPortfolio = r.totalCashRequired
-  const years: RoiYear[] = r.years.map((y) => {
-    const ownerOutflow =
-      y.payment - y.taxBenefit + ownerOnlyRunningYear1 * (1 + inflation) ** (y.year - 1) + y.groundLease
+  const years: RoiYear[] = forecast.years.map((y) => {
+    const ownerOutflow = y.ownerOutflow
     const rent = roi.rentPerMonth * 12 * (1 + rentGrowth) ** (y.year - 1)
     const extra = ownerOutflow - rent
     // Whoever spends less that year invests the difference, so both households spend the same.
@@ -111,6 +108,7 @@ export function calculateRoi(inputs: Inputs, r: CalculationResult): RoiResult {
   const ownerOnlyCosts = (ownerOnlyRunningYear1 + (y1?.groundLease ?? 0)) / 12
   const opportunityCost = (r.downPayment * ret) / 12
   const appreciation = y1 ? (y1.propertyValue - r.price) / 12 : 0
+  const majorWorks = (forecast.years[0]?.majorWorks ?? 0) / 12
 
   return {
     ownerOnlyRunningYear1,
@@ -121,10 +119,11 @@ export function calculateRoi(inputs: Inputs, r: CalculationResult): RoiResult {
     breakEvenExact,
     cashBackYear,
     unrecoverable: {
-      owner: interestAfterTax + ownerOnlyCosts + opportunityCost,
+      owner: interestAfterTax + ownerOnlyCosts + opportunityCost + majorWorks,
       interestAfterTax,
       ownerOnlyCosts,
       opportunityCost,
+      majorWorks,
       appreciation,
       renter: roi.rentPerMonth,
     },

@@ -227,6 +227,7 @@ export function createDefaultInputs(currentYear = new Date().getFullYear()): Inp
       costInflationPct: 2,
       sellingCostPct: 1.5,
     },
+    forecast: { horizonYears: 0, items: [] },
     deal: {
       areaPricePerM2: 7_800,
       vveActive: true,

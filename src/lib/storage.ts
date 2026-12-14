@@ -1,4 +1,6 @@
 import type { Inputs, TaxConfig } from './types'
+import { createDefaultInputs, cloneConfig, TAX_CONFIG_2026 } from './config'
+import { restoreMajorWorks } from './validate'
 
 const CURRENT_KEY = 'housingcalculator:current:v1'
 const SCENARIOS_KEY = 'housingcalculator:scenarios:v1'
@@ -50,7 +52,13 @@ function write(key: string, value: unknown) {
 
 export function loadCurrent(defaults: PersistedState): PersistedState {
   const stored = read(CURRENT_KEY)
-  return stored ? mergeWithDefaults(defaults, stored) : defaults
+  return stored ? restoreState(defaults, stored) : defaults
+}
+
+function restoreState(defaults: PersistedState, stored: unknown): PersistedState {
+  const state = mergeWithDefaults(defaults, stored)
+  state.inputs.forecast.items = restoreMajorWorks(state.inputs.forecast.items)
+  return state
 }
 
 export function saveCurrent(state: PersistedState) {
@@ -67,7 +75,13 @@ export function clearCurrent() {
 
 export function listScenarios(): SavedScenario[] {
   const stored = read(SCENARIOS_KEY)
-  return Array.isArray(stored) ? (stored as SavedScenario[]) : []
+  const defaults = { inputs: createDefaultInputs(), config: cloneConfig(TAX_CONFIG_2026) }
+  return Array.isArray(stored) ? stored.filter(isObject).map((scenario) => ({
+    ...restoreState(defaults, scenario),
+    id: typeof scenario.id === 'string' ? scenario.id : '',
+    name: typeof scenario.name === 'string' ? scenario.name : 'Untitled calculation',
+    savedAt: typeof scenario.savedAt === 'string' ? scenario.savedAt : '',
+  })) : []
 }
 
 export function saveScenario(name: string, state: PersistedState): SavedScenario[] {

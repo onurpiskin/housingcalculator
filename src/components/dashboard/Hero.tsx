@@ -95,7 +95,8 @@ export function Hero({ calc }: { calc: Calculator }) {
             <div className="kpi__value">{formatEuro(r.totals.totalSpend, 0)}</div>
             <div className="kpi__sub">
               Upfront cash, net mortgage payments ({formatEuro(r.totals.interest, 0)} interest) and running costs at
-              today&apos;s prices
+              today&apos;s prices, plus {formatEuro(r.totals.majorWorks, 0)} projected major works within the mortgage term.
+              See the ownership forecast for later works.
             </div>
           </div>
         </div>

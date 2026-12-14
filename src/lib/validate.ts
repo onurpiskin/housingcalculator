@@ -1,4 +1,4 @@
-import type { Inputs } from './types'
+import type { Inputs, MajorWork } from './types'
 
 export interface FieldLimit {
   min: number
@@ -70,6 +70,9 @@ export const LIMITS: Limits = {
     costInflationPct: { min: -5, max: 15 },
     sellingCostPct: { min: 0, max: 10 },
   },
+  forecast: {
+    horizonYears: { min: 0, max: 50, integer: true },
+  },
   deal: {
     areaPricePerM2: { min: 0, max: 50_000 },
     vveReserve: { min: 0, max: 50_000_000 },
@@ -110,7 +113,33 @@ export function validateInputs(inputs: Inputs): ValidationErrors {
   if (inputs.mortgage.fixedPeriodYears > inputs.mortgage.durationYears) {
     errors['mortgage.fixedPeriodYears'] = 'Fixed period cannot exceed the mortgage term'
   }
+  inputs.forecast.items.forEach((item, index) => {
+    for (const key of ['year', 'ownerShare'] as const) {
+      const error = fieldError(item[key], WORK_LIMITS[key])
+      if (error) errors[`forecast.items.${index}.${key}`] = error
+    }
+  })
   return errors
+}
+
+export const WORK_LIMITS = {
+  year: { min: 1, max: 50, integer: true },
+  ownerShare: { min: 0, max: 10_000_000 },
+}
+
+/** Array entries need their own shape checks when restoring saved scenarios. */
+export function restoreMajorWorks(stored: unknown): MajorWork[] {
+  if (!Array.isArray(stored)) return []
+  return stored.map((value: unknown, index) => {
+    const item = typeof value === 'object' && value !== null ? value : {}
+    return {
+      id: 'id' in item && typeof item.id === 'string' ? item.id : `restored-${index}`,
+      kind: 'kind' in item && (item.kind === 'improvement' || item.kind === 'foundation') ? item.kind : 'repair',
+      name: 'name' in item && typeof item.name === 'string' ? item.name : '',
+      year: 'year' in item && typeof item.year === 'number' ? item.year : Number.NaN,
+      ownerShare: 'ownerShare' in item && typeof item.ownerShare === 'number' ? item.ownerShare : Number.NaN,
+    }
+  })
 }
 
 const clamp = (v: number, l: FieldLimit, fallback: number) => {
@@ -135,5 +164,10 @@ export function sanitizeInputs(inputs: Inputs, defaults: Inputs): Inputs {
   }
   out.mortgage.downPayment = Math.min(out.mortgage.downPayment, out.property.price)
   out.mortgage.fixedPeriodYears = Math.min(out.mortgage.fixedPeriodYears, out.mortgage.durationYears)
+  out.forecast.items = restoreMajorWorks(out.forecast.items).map((item) => ({
+    ...item,
+    year: clamp(item.year, WORK_LIMITS.year, 1),
+    ownerShare: clamp(item.ownerShare, WORK_LIMITS.ownerShare, 0),
+  }))
   return out
 }

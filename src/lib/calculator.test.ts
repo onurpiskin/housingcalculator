@@ -1,14 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { annuityPayment, buildSchedule, principalForPayment } from './mortgage'
 import { eigenwoningforfait, effectiveDeductionRate, yearlyTaxEffect } from './tax'
 import { calculateTransferTax } from './costs'
 import { calculate } from './calculate'
 import { calculateRoi } from './roi'
+import { calculateForecast, projectMajorWorks } from './forecast'
 import { evaluateDeal } from './deal'
 import { TAX_CONFIG_2026, createDefaultInputs } from './config'
-import { formatEuro, parseNumber } from './format'
+import { formatEuro, formatNumber, parseNumber } from './format'
 import { sanitizeInputs, validateInputs } from './validate'
-import { mergeWithDefaults } from './storage'
+import { listScenarios, loadCurrent, mergeWithDefaults, saveCurrent, saveScenario } from './storage'
 import type { Inputs } from './types'
 
 const cfg = TAX_CONFIG_2026
@@ -188,6 +189,10 @@ describe('explanations', () => {
       ctxFor(),
       ctxFor((i) => { i.mortgage.type = 'linear'; i.buyer.ownerOccupied = false }),
       ctxFor((i) => { i.mortgage.downPayment = i.property.price; i.groundLease.status = 'bought-off-until' }),
+      ctxFor((i) => {
+        i.forecast.horizonYears = 50
+        i.forecast.items = [{ id: 'info', kind: 'foundation', name: '', year: 40, ownerShare: 10_000 }]
+      }),
     ]
     for (const ctx of contexts) {
       for (const key of INFO_KEYS) {
@@ -323,5 +328,234 @@ describe('page routes', () => {
     expect(parseRoute('#/calculator')).toBe('calculator')
     expect(parseRoute('')).toBe('calculator')
     expect(parseRoute('#roi')).toBe('calculator')
+  })
+
+  describe('major works and ownership forecast', () => {
+    it('keeps empty forecasts at the original mortgage horizon and spend', () => {
+      const inputs = createDefaultInputs(2026)
+      const r = calculate(inputs, cfg)
+      const forecast = calculateForecast(inputs, r)
+      expect(forecast.horizon).toBe(inputs.mortgage.durationYears)
+      expect(calculateRoi(inputs, r).years).toHaveLength(r.years.length)
+      expect(forecast.majorWorks).toBe(0)
+      expect(forecast.totalSpend).toBe(forecast.baselineSpend)
+      expect(r.totals.totalSpend).toBeCloseTo(r.totalCashRequired + r.totals.netPayments + r.totals.runningCosts, 6)
+      expect(r.schedule).toHaveLength(360)
+      expect(r.years).toHaveLength(30)
+    })
+
+    it('counts only incremental owner shares once, with year 1 uninflated and year N inflated N-1 times', () => {
+      const inputs = withInputs((i) => {
+        i.roi.costInflationPct = 5
+        i.forecast.items = [
+          { id: 'a', kind: 'foundation', name: 'Synthetic owner allocation', year: 1, ownerShare: 4_000 },
+          { id: 'b', kind: 'repair', name: '', year: 3, ownerShare: 2_000 },
+          { id: 'c', kind: 'improvement', name: '', year: 3, ownerShare: 1_000 },
+        ]
+      })
+      const r = calculate(inputs, cfg)
+      const forecast = calculateForecast(inputs, r)
+      expect(projectMajorWorks(inputs).map((item) => item.projectedCost)).toEqual([4_000, 2_205, 1_102.5])
+      expect(forecast.years[0].majorWorks).toBe(4_000)
+      expect(forecast.years[1].majorWorks).toBe(0)
+      expect(forecast.years[2].majorWorks).toBeCloseTo(3_307.5, 6)
+      expect(forecast.years[3].majorWorks).toBe(0)
+      expect(forecast.majorWorks).toBeCloseTo(7_307.5, 6)
+      expect(forecast.totalSpend - forecast.baselineSpend).toBeCloseTo(7_307.5, 6)
+      expect(r.totals.totalSpend - r.totals.baselineSpend).toBeCloseTo(7_307.5, 6)
+      const roi = calculateRoi(inputs, r)
+      const empty = structuredClone(inputs)
+      empty.forecast.items = []
+      const baseRoi = calculateRoi(empty, calculate(empty, cfg))
+      expect(roi.years[0].ownerOutflow - baseRoi.years[0].ownerOutflow).toBeCloseTo(4_000, 6)
+      expect(roi.unrecoverable.majorWorks).toBeCloseTo(4_000 / 12, 6)
+    })
+
+    it('supports zero and negative cost inflation without adding any second inflation pass', () => {
+      const inputs = withInputs((i) => {
+        i.roi.costInflationPct = 0
+        i.forecast.items = [{ id: 'a', kind: 'repair', name: '', year: 50, ownerShare: 1_000 }]
+        i.forecast.horizonYears = 50
+      })
+      expect(calculateForecast(inputs, calculate(inputs, cfg)).years[49].majorWorks).toBe(1_000)
+      inputs.roi.costInflationPct = -5
+      expect(calculateForecast(inputs, calculate(inputs, cfg)).years[49].majorWorks).toBeCloseTo(1_000 * 0.95 ** 49, 6)
+    })
+
+    it('integrates a year-40 event after a short mortgage and reports excluded costs before extending', () => {
+      const inputs = withInputs((i) => {
+        i.mortgage.durationYears = 10
+        i.mortgage.fixedPeriodYears = 10
+        i.forecast.items = [{ id: 'late', kind: 'foundation', name: '', year: 40, ownerShare: 10_000 }]
+        i.groundLease.status = 'bought-off-until'
+        i.groundLease.boughtOffUntilYear = 2063
+        i.groundLease.canonPerYear = 1_200
+      })
+      const r = calculate(inputs, cfg)
+      const short = calculateForecast(inputs, r)
+      const cost = 10_000 * 1.02 ** 39
+      expect(short.horizon).toBe(10)
+      expect(short.majorWorks).toBe(0)
+      expect(short.beyondHorizon).toHaveLength(1)
+      expect(short.beyondHorizonTotal).toBeCloseTo(cost, 6)
+      expect(r.totals.majorWorks).toBe(0)
+      inputs.forecast.horizonYears = 50
+      const long = calculateForecast(inputs, r)
+      const roi = calculateRoi(inputs, r)
+      expect(r.years).toHaveLength(10)
+      expect(r.schedule).toHaveLength(120)
+      expect(long.years).toHaveLength(50)
+      expect(long.years[39].majorWorks).toBeCloseTo(cost, 6)
+      expect(long.years[39].cumulativeSpend - long.years[39].cumulativeBaseline).toBeCloseTo(cost, 6)
+      expect(long.years[49].cumulativeSpend - long.years[49].cumulativeBaseline).toBeCloseTo(cost, 6)
+      expect(long.beyondHorizon).toHaveLength(0)
+      expect(long.years[37].groundLease).toBe(0)
+      expect(long.years[38].groundLease).toBe(1_200)
+      expect(long.years.slice(10).every((year) => year.payment === 0 && year.interest === 0 && year.principal === 0 && year.endBalance === 0)).toBe(true)
+      const year40 = long.years[39]
+      const rates = effectiveDeductionRate(inputs.buyer.taxableIncome, cfg)
+      const expectedTax = yearlyTaxEffect({
+        year: 40, interest: 0, deductibleCosts: 1_200,
+        woz: inputs.property.wozValue * 1.02 ** 39, ownerOccupied: true,
+        deductionRate: rates.deduction, incomeRate: rates.marginal, cfg,
+      })
+      expect(year40.taxBenefit).toBeCloseTo(expectedTax.benefit, 6)
+      const noWorks = structuredClone(inputs)
+      noWorks.forecast.items = []
+      const baseRoi = calculateRoi(noWorks, calculate(noWorks, cfg))
+      expect(roi.years[38].advantage).toBeCloseTo(baseRoi.years[38].advantage, 6)
+      expect(roi.years[39].ownerOutflow - baseRoi.years[39].ownerOutflow).toBeCloseTo(cost, 6)
+      expect(baseRoi.years[39].advantage - roi.years[39].advantage).toBeCloseTo(cost * Math.sqrt(1.04), 6)
+      expect(roi.years[49].advantage).toBeLessThan(baseRoi.years[49].advantage)
+    })
+
+    it('changes spend, ROI and its existing Deal check result without changing financing, baseline or equity', () => {
+      const inputs = createDefaultInputs(2026)
+      const base = calculate(inputs, cfg)
+      const baseRoi = calculateRoi(inputs, base)
+      inputs.forecast.items = [{ id: 'large', kind: 'improvement', name: '', year: 20, ownerShare: 1_000_000 }]
+      const r = calculate(inputs, cfg)
+      const roi = calculateRoi(inputs, r)
+      for (const key of ['totalCashRequired', 'oneTimeTotal', 'mortgage', 'downPayment', 'runningMonthlyTotal', 'totalMonthly'] as const) {
+        expect(r[key]).toBe(base[key])
+      }
+      expect(r.firstMonth).toEqual(base.firstMonth)
+      expect(r.schedule).toEqual(base.schedule)
+      expect(r.years).toEqual(base.years)
+      expect(r.totals.baselineSpend).toBe(base.totals.baselineSpend)
+      expect(r.totals.totalSpend).toBeGreaterThan(base.totals.totalSpend)
+      expect(roi.breakEvenYear).toBeNull()
+      expect(baseRoi.breakEvenYear).not.toBeNull()
+      const dealBase = evaluateDeal(createDefaultInputs(2026), base, baseRoi)
+      const deal = evaluateDeal(inputs, r, roi)
+      expect(deal.criteria.filter((criterion) => criterion.key !== 'breakEven')).toEqual(dealBase.criteria.filter((criterion) => criterion.key !== 'breakEven'))
+      expect(deal.criteria.find((criterion) => criterion.key === 'breakEven')?.rating).toBe('red')
+    })
+
+    it('validates work years and owner amounts, and sanitizes them without changing raw invalid input', () => {
+      const inputs = withInputs((i) => {
+        i.forecast.horizonYears = 51
+        i.forecast.items = [
+          { id: 'a', kind: 'repair', name: '', year: 0, ownerShare: -1 },
+          { id: 'b', kind: 'foundation', name: '', year: 51, ownerShare: Number.NaN },
+          { id: 'c', kind: 'improvement', name: '', year: 2.5, ownerShare: 10_000_001 },
+        ]
+      })
+      const errors = validateInputs(inputs)
+      expect(Object.keys(errors).filter((key) => key.startsWith('forecast.'))).toHaveLength(7)
+      const safe = sanitizeInputs(inputs, createDefaultInputs(2026))
+      expect(safe.forecast.horizonYears).toBe(50)
+      expect(safe.forecast.items.map((item) => [item.year, item.ownerShare])).toEqual([[1, 0], [50, 0], [3, 10_000_000]])
+      expect(Number.isNaN(inputs.forecast.items[1].ownerShare)).toBe(true)
+      const valid = withInputs((i) => {
+        i.forecast.items = [{ id: 'a', kind: 'repair', name: '', year: 50, ownerShare: 0 }]
+      })
+      expect(validateInputs(valid)).toEqual({})
+    })
+
+    it('exports material forecast amounts, timing, excluded works and 50-year cash flows to the PDF', async () => {
+      const { buildPdf } = await import('./pdf')
+      const inputs = withInputs((i) => {
+        i.forecast.items = [{ id: 'pdf', kind: 'foundation', name: 'Synthetic foundation', year: 40, ownerShare: 10_000 }]
+      })
+      const r = calculate(inputs, cfg)
+      const shortPdf = buildPdf(inputs, r, cfg).output()
+      const short = calculateForecast(inputs, r)
+      expect(shortPdf).toContain('Synthetic foundation')
+      expect(shortPdf).toContain('No, extend horizon')
+      expect(shortPdf).toContain('year - 1')
+      expect(shortPdf).toContain('after VvE funding')
+      expect(shortPdf).toContain(formatNumber(short.beyondHorizonTotal, 2))
+      expect(shortPdf).toContain(formatNumber(short.totalSpend, 2))
+      inputs.forecast.horizonYears = 50
+      const longPdf = buildPdf(inputs, r, cfg).output()
+      const long = calculateForecast(inputs, r)
+      expect(longPdf).toContain('50 years')
+      expect(longPdf).toContain('Cumul. incl. works')
+      expect(longPdf).toContain('2075')
+      expect(longPdf).toContain('Zero mortgage payment')
+      expect(longPdf).toContain(formatNumber(long.totalSpend, 2))
+      expect(longPdf).toContain(formatNumber(long.majorWorks, 2))
+    })
+  })
+
+  describe('forecast persistence compatibility', () => {
+    afterEach(() => vi.unstubAllGlobals())
+
+    function storage() {
+      const entries = new Map<string, string>()
+      vi.stubGlobal('localStorage', {
+        getItem: (key: string) => entries.get(key) ?? null,
+        setItem: (key: string, value: string) => entries.set(key, value),
+        removeItem: (key: string) => entries.delete(key),
+      })
+      return entries
+    }
+
+    it('loads older current and named scenarios with no works and their existing ROI horizon', () => {
+      const entries = storage()
+      const defaults = { inputs: createDefaultInputs(2026), config: cfg }
+      const old = structuredClone(defaults)
+      old.inputs.mortgage.durationYears = 20
+      Reflect.deleteProperty(old.inputs, 'forecast')
+      entries.set('housingcalculator:current:v1', JSON.stringify(old))
+      entries.set('housingcalculator:scenarios:v1', JSON.stringify([{ ...old, id: 'old', name: 'Synthetic old scenario', savedAt: '2026-01-01' }]))
+      for (const loaded of [loadCurrent(defaults), ...listScenarios()]) {
+        expect(loaded.inputs.forecast).toEqual({ horizonYears: 0, items: [] })
+        const inputs = sanitizeInputs(loaded.inputs, defaults.inputs)
+        const r = calculate(inputs, loaded.config)
+        expect(calculateRoi(inputs, r).years).toHaveLength(20)
+        expect(calculateForecast(inputs, r).majorWorks).toBe(0)
+      }
+    })
+
+    it('round-trips multiple works and the horizon through current and named saves', () => {
+      storage()
+      const defaults = { inputs: createDefaultInputs(2026), config: cfg }
+      const state = structuredClone(defaults)
+      state.inputs.forecast = {
+        horizonYears: 50,
+        items: [
+          { id: 'one', kind: 'foundation', name: 'Synthetic foundation', year: 40, ownerShare: 10_000 },
+          { id: 'two', kind: 'repair', name: '', year: 2, ownerShare: 500 },
+        ],
+      }
+      saveCurrent(state)
+      saveScenario('Synthetic forecast', state)
+      expect(loadCurrent(defaults).inputs.forecast).toEqual(state.inputs.forecast)
+      expect(listScenarios()[0].inputs.forecast).toEqual(state.inputs.forecast)
+    })
+
+    it('keeps mistyped saved work amounts visibly invalid rather than crashing', () => {
+      const entries = storage()
+      const defaults = { inputs: createDefaultInputs(2026), config: cfg }
+      entries.set('housingcalculator:current:v1', JSON.stringify({
+        ...defaults, inputs: { ...defaults.inputs, forecast: { horizonYears: 50, items: [null, { year: '40', ownerShare: '10000' }] } },
+      }))
+      const loaded = loadCurrent(defaults)
+      expect(Object.keys(validateInputs(loaded.inputs))).toHaveLength(4)
+      const safe = sanitizeInputs(loaded.inputs, defaults.inputs)
+      expect(Number.isFinite(calculateForecast(safe, calculate(safe, cfg)).totalSpend)).toBe(true)
+    })
   })
 })

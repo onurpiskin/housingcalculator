@@ -128,6 +128,21 @@ export interface RoiInputs {
   sellingCostPct: number
 }
 
+export interface MajorWork {
+  id: string
+  kind: 'repair' | 'improvement' | 'foundation'
+  name: string
+  year: number
+  /** Incremental owner share in today's euros, after funding already counted elsewhere. */
+  ownerShare: number
+}
+
+export interface ForecastInputs {
+  /** 0 follows the mortgage term, preserving the original ROI horizon. */
+  horizonYears: number
+  items: MajorWork[]
+}
+
 export type MjopStatus = 'current' | 'outdated' | 'none' | 'unknown'
 
 export type FoundationStatus = 'concrete' | 'wood-restored' | 'wood-good' | 'wood-unknown' | 'problems' | 'unknown'
@@ -158,6 +173,7 @@ export interface Inputs {
   groundLease: GroundLeaseInputs
   roi: RoiInputs
   deal: DealInputs
+  forecast: ForecastInputs
 }
 
 export interface IncomeBracket {
@@ -294,6 +310,8 @@ export interface CalculationResult {
   totalCashRequired: number
   schedule: MonthRow[]
   years: YearRow[]
+  /** Ownership cash-flow basis through year 50, including after mortgage payoff. */
+  ownershipYears: YearRow[]
   firstMonth: {
     gross: number
     interest: number
@@ -318,7 +336,9 @@ export interface CalculationResult {
     taxBenefit: number
     netPayments: number
     runningCosts: number
-    /** Upfront cash + net mortgage payments + running costs over the mortgage term. */
+    baselineSpend: number
+    majorWorks: number
+    /** Baseline spend plus projected major works within the mortgage term. */
     totalSpend: number
   }
   warnings: string[]

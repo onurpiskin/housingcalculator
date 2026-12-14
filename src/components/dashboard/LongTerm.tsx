@@ -33,7 +33,7 @@ export function LongTermCard({ result: r, durationYears }: { result: Calculation
   const last = r.years.at(-1)
 
   return (
-    <Card eyebrow="Long-term overview" title={`Over the full ${durationYears}-year term`} subtitle="Property value uses your growth assumption. Running costs are at today's prices.">
+    <Card eyebrow="Long-term overview" title={`Over the full ${durationYears}-year term`} subtitle="Property value uses your growth assumption. Routine running costs are at today's prices; major works use Cost inflation. See the separate ownership forecast for up to 50 years.">
       <div className="stat-row">
         <div className="stat">
           <div className="stat__label"><Term info="lt.interest">Total interest</Term></div>
@@ -50,7 +50,8 @@ export function LongTermCard({ result: r, durationYears }: { result: Calculation
         <div className="stat stat--accent">
           <div className="stat__label"><Term info="kpi.totalSpend">Total spend</Term></div>
           <div className="stat__value">{formatEuro(r.totals.totalSpend, 0)}</div>
-          <div className="stat__sub">Cash + net payments + running costs</div>
+          <div className="stat__sub">Cash + net payments + running costs + major works</div>
+          <div className="stat__sub">Baseline {formatEuro(r.totals.baselineSpend, 0)} + works {formatEuro(r.totals.majorWorks, 0)}</div>
         </div>
       </div>
 
