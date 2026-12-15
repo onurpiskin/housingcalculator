@@ -73,6 +73,11 @@ export const LIMITS: Limits = {
   forecast: {
     horizonYears: { min: 0, max: 50, integer: true },
   },
+  coBuying: {
+    upfrontSharePct: { min: 0, max: 100 },
+    monthlySharePct: { min: 0, max: 100 },
+    equitySharePct: { min: 0, max: 100 },
+  },
   deal: {
     areaPricePerM2: { min: 0, max: 50_000 },
     vveReserve: { min: 0, max: 50_000_000 },

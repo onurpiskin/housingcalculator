@@ -28,7 +28,8 @@ An apartment purchase calculator for the Netherlands, with Amsterdam-specific co
 - Yearly and monthly amortization schedule.
 - The buying-versus-renting comparison shows how interest, principal, estimated tax and owner-only costs enter the cash flow. The monthly repayment schedule shows the actual gross payment under the entered terms, the interest/principal split, an estimated net payment and the first payment after the fixed period.
 - PDF export, named saved calculations, automatic persistence and reset (all in localStorage).
-- Every legal rate and limit is editable under "Rules and assumptions".
+- Tax assumptions are editable under "Rules and assumptions".
+- Buying together: split upfront cash, month-one costs before the estimated tax effect, and projected year-one equity between two buyers. The three splits can differ and do not change household totals or calculate individual tax or loan liability.
 - Two pages in the top bar: Calculator and Deal check (`#/calculator`, `#/deal`). Both share the same inputs and saved state.
 - Deal check: a red, yellow or green investment indicator with a 0 to 100 score. It rates price per m² against the area, price versus WOZ, energy label, foundation, ground lease, the VvE (active, MJOP, reserve fund, contribution per m², expected extra levies), affordability and the break-even versus renting.
 - (i) info tips on terms, inputs and results. Each one explains the term (with the Dutch name), why it matters and how the figure was calculated, using your live numbers.

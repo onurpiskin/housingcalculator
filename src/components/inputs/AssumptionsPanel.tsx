@@ -3,7 +3,7 @@ import { formatEuro } from '../../lib/format'
 import { NumberField } from '../ui/NumberField'
 import { Card } from '../ui/controls'
 
-/** Edits the legal and lending rules. Rates are stored as fractions and shown as percentages. */
+/** Edits tax rules. Rates are stored as fractions and shown as percentages. */
 export function AssumptionsPanel({ calc }: { calc: Calculator }) {
   const { config: c, updateConfig, resetConfig } = calc
   const pct = (value: number, set: (v: number) => void) => ({
@@ -22,7 +22,7 @@ export function AssumptionsPanel({ calc }: { calc: Calculator }) {
       id="assumptions"
       eyebrow="Rules and assumptions"
       title={`Dutch rules ${c.year}`}
-      subtitle="Every legal rate and limit is editable, so you can update the calculator when the rules change."
+      subtitle="Adjust the tax assumptions when the rules change."
       actions={
         <button type="button" className="btn btn--ghost btn--sm" onClick={resetConfig}>
           Restore {c.year} values
@@ -62,21 +62,12 @@ export function AssumptionsPanel({ calc }: { calc: Calculator }) {
           <NumberField label="Rate above threshold" info="cfg.villaRate" decimals={2} {...pct(c.forfait.rateAboveThreshold, (v) => updateConfig((x) => { x.forfait.rateAboveThreshold = v }))} hint={`Plus a fixed ${formatEuro(c.forfait.baseAboveThreshold, 0)}.`} />
           <NumberField label="Hillen deduction" info="cfg.hillen" decimals={3} {...pct(c.forfait.hillenRate, (v) => updateConfig((x) => { x.forfait.hillenRate = v }))} hint="Applies only when the forfait exceeds your interest." />
         </fieldset>
-        <fieldset>
-          <legend>NHG and lending</legend>
-          <NumberField label="NHG limit" info="cfg.nhgLimit" {...euro(c.nhg.priceLimit, (v) => updateConfig((x) => { x.nhg.priceLimit = v }))} />
-          <NumberField label="NHG fee" info="cfg.nhgFee" decimals={2} {...pct(c.nhg.feeRate, (v) => updateConfig((x) => { x.nhg.feeRate = v }))} />
-          <NumberField label="Maximum loan-to-value" info="cfg.maxLtv" decimals={0} {...pct(c.lending.maxLtv, (v) => updateConfig((x) => { x.lending.maxLtv = v }))} />
-          <NumberField label="Test rate (fixed period under 10 years)" info="cfg.testRate" decimals={2} {...pct(c.lending.testRate, (v) => updateConfig((x) => { x.lending.testRate = v }))} />
-          <NumberField label="Housing cost ratio" info="cfg.housingRatio" decimals={1} {...pct(c.lending.housingCostRatio, (v) => updateConfig((x) => { x.lending.housingCostRatio = v }))} hint="Share of gross income for gross mortgage costs. Lenders use Nibud tables (financieringslastpercentage)." />
-        </fieldset>
       </div>
       <p className="note">
         Sources:{' '}
         <a href="https://www.belastingdienst.nl/wps/wcm/connect/nl/koopwoning/content/overdrachtsbelasting-betalen" target="_blank" rel="noreferrer">overdrachtsbelasting</a>,{' '}
         <a href="https://www.belastingdienst.nl/wps/wcm/connect/nl/koopwoning/content/hypotheekrenteaftrek" target="_blank" rel="noreferrer">hypotheekrenteaftrek</a>,{' '}
         <a href="https://www.belastingdienst.nl/wps/wcm/connect/nl/koopwoning/content/eigenwoningforfait" target="_blank" rel="noreferrer">eigenwoningforfait</a>,{' '}
-        <a href="https://www.nhg.nl/nhg-actueel/nhg-grens-in-2026-vastgesteld-op-470000/" target="_blank" rel="noreferrer">NHG 2026</a>,{' '}
         <a href="https://www.amsterdam.nl/belastingen/" target="_blank" rel="noreferrer">Amsterdam taxes</a>,{' '}
         <a href="https://www.waternet.nl/service-en-contact/belastingen/" target="_blank" rel="noreferrer">AGV water board</a>.
       </p>

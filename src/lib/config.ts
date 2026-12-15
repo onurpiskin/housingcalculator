@@ -228,6 +228,7 @@ export function createDefaultInputs(currentYear = new Date().getFullYear()): Inp
       sellingCostPct: 1.5,
     },
     forecast: { horizonYears: 0, items: [] },
+    coBuying: { enabled: false, upfrontSharePct: 50, monthlySharePct: 50, equitySharePct: 50 },
     deal: {
       areaPricePerM2: 7_800,
       vveActive: true,

@@ -164,6 +164,13 @@ export interface DealInputs {
   foundation: FoundationStatus
 }
 
+export interface CoBuyingInputs {
+  enabled: boolean
+  upfrontSharePct: number
+  monthlySharePct: number
+  equitySharePct: number
+}
+
 export interface Inputs {
   property: PropertyInputs
   buyer: BuyerInputs
@@ -174,6 +181,7 @@ export interface Inputs {
   roi: RoiInputs
   deal: DealInputs
   forecast: ForecastInputs
+  coBuying: CoBuyingInputs
 }
 
 export interface IncomeBracket {
@@ -184,7 +192,7 @@ export interface IncomeBracket {
 
 /**
  * Legal and lending assumptions. All rates are fractions (0.02 = 2%).
- * Values are editable in the UI so they can be updated when legislation changes.
+ * Tax assumptions are editable in the UI.
  */
 export interface TaxConfig {
   year: number

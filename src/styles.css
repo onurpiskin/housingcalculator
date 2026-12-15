@@ -1090,10 +1090,19 @@ select.field__input {
   text-align: right;
 }
 
-.table td {
+.table td,
+.table tbody th[scope='row'] {
   padding: 9px 0;
   border-bottom: 1px solid #f0f2f6;
   vertical-align: top;
+}
+
+.table tbody th[scope='row'] {
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 .table td + td,

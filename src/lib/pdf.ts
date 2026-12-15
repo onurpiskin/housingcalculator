@@ -6,6 +6,7 @@ import { CITY_OPTIONS, PROPERTY_TYPE_OPTIONS } from './config'
 import { calculateRoi } from './roi'
 import { evaluateDeal } from './deal'
 import { calculateForecast, WORK_OPTIONS } from './forecast'
+import { coBuyingRows, CO_BUYING_NOTE } from './coBuying'
 
 // The built-in PDF fonts use WinAnsi encoding, so swap characters it lacks.
 const pdfText = (s: string) =>
@@ -89,6 +90,23 @@ export function buildPdf(inputs: Inputs, result: CalculationResult, config: TaxC
   })
 
   const y = () => (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 18
+
+  if (inputs.coBuying.enabled) {
+    autoTable(doc, {
+      ...common,
+      startY: y(),
+      head: [['Buying together', 'Buyer A', 'Buyer B']],
+      columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' } },
+      body: [
+        ...coBuyingRows(inputs.coBuying, result).map(({ label, sharePct, buyerA, buyerB }) => [
+          label,
+          `${eur(buyerA)} (${formatPercent(sharePct / 100, 2)})`,
+          `${eur(buyerB)} (${formatPercent((100 - sharePct) / 100, 2)})`,
+        ]),
+        [{ content: CO_BUYING_NOTE, colSpan: 3 }],
+      ],
+    })
+  }
 
   const RATING_RGB = { green: [34, 197, 139], yellow: [214, 158, 30], red: [220, 60, 60], unknown: [140, 148, 168] } as const
   autoTable(doc, {

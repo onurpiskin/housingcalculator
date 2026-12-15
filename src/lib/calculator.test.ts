@@ -5,6 +5,7 @@ import { calculateTransferTax } from './costs'
 import { calculate } from './calculate'
 import { calculateRoi } from './roi'
 import { calculateForecast, projectMajorWorks } from './forecast'
+import { coBuyingRows } from './coBuying'
 import { evaluateDeal } from './deal'
 import { TAX_CONFIG_2026, createDefaultInputs } from './config'
 import { formatEuro, formatNumber, formatTaxAdjustment, parseNumber } from './format'
@@ -192,6 +193,55 @@ describe('validation and formatting', () => {
     const merged = mergeWithDefaults(defaults, { property: { price: 500_000 } })
     expect(merged.property.price).toBe(500_000)
     expect(merged.mortgage.durationYears).toBe(30)
+  })
+})
+
+describe('buying together', () => {
+  it('splits upfront cash, gross monthly costs and equity independently without changing household totals', () => {
+    const defaults = createDefaultInputs(2026)
+    const inputs = withInputs((i) => {
+      i.coBuying = { enabled: true, upfrontSharePct: 60, monthlySharePct: 50, equitySharePct: 40 }
+    })
+    const result = calculate(inputs, cfg)
+    expect(result).toEqual(calculate(defaults, cfg))
+    const [upfront, monthly, equity] = coBuyingRows(inputs.coBuying, result)
+    expect(upfront.buyerA).toBe(53_862)
+    expect(upfront.buyerB).toBe(35_908)
+    expect(monthly.buyerA).toBe(1_719.45)
+    expect(monthly.buyerB).toBe(1_719.45)
+    expect(equity.buyerA).toBeCloseTo(result.years[0].equity * 0.4, 2)
+    expect(equity.buyerA + equity.buyerB).toBeCloseTo(result.years[0].equity, 2)
+  })
+
+  it('validates shares and allocates an odd cent and negative equity without dropping money', () => {
+    const defaults = createDefaultInputs(2026)
+    const inputs = withInputs((i) => {
+      i.coBuying = { enabled: true, upfrontSharePct: 120, monthlySharePct: Number.NaN, equitySharePct: 50 }
+    })
+    expect(validateInputs(inputs)).toMatchObject({
+      'coBuying.upfrontSharePct': 'Maximum is 100',
+      'coBuying.monthlySharePct': 'Enter a number',
+    })
+    const safe = sanitizeInputs(inputs, defaults)
+    const result = calculate(safe, cfg)
+    result.totalCashRequired = 100.01
+    result.years[0].equity = -100.01
+    const [upfront, , equity] = coBuyingRows(safe.coBuying, result)
+    expect([upfront.buyerA, upfront.buyerB]).toEqual([100.01, 0])
+    expect([equity.buyerA, equity.buyerB]).toEqual([-50.01, -50])
+  })
+
+  it('exports the buyer amounts and shares only when split mode is enabled', async () => {
+    const { buildPdf } = await import('./pdf')
+    const inputs = createDefaultInputs(2026)
+    const result = calculate(inputs, cfg)
+    expect(buildPdf(inputs, result, cfg).output()).not.toContain('Buying together')
+    inputs.coBuying = { ...inputs.coBuying, enabled: true, upfrontSharePct: 60 }
+    const pdf = buildPdf(inputs, result, cfg).output()
+    expect(pdf).toContain('Buying together')
+    expect(pdf).toContain('53.862,00')
+    expect(pdf).toContain('35.908,00')
+    expect(pdf).toContain('60,00')
   })
 })
 
@@ -544,7 +594,7 @@ describe('page routes', () => {
     })
   })
 
-  describe('forecast persistence compatibility', () => {
+  describe('scenario persistence compatibility', () => {
     afterEach(() => vi.unstubAllGlobals())
 
     function storage() {
@@ -563,10 +613,12 @@ describe('page routes', () => {
       const old = structuredClone(defaults)
       old.inputs.mortgage.durationYears = 20
       Reflect.deleteProperty(old.inputs, 'forecast')
+      Reflect.deleteProperty(old.inputs, 'coBuying')
       entries.set('housingcalculator:current:v1', JSON.stringify(old))
       entries.set('housingcalculator:scenarios:v1', JSON.stringify([{ ...old, id: 'old', name: 'Synthetic old scenario', savedAt: '2026-01-01' }]))
       for (const loaded of [loadCurrent(defaults), ...listScenarios()]) {
         expect(loaded.inputs.forecast).toEqual({ horizonYears: 0, items: [] })
+        expect(loaded.inputs.coBuying).toEqual({ enabled: false, upfrontSharePct: 50, monthlySharePct: 50, equitySharePct: 50 })
         const inputs = sanitizeInputs(loaded.inputs, defaults.inputs)
         const r = calculate(inputs, loaded.config)
         expect(calculateRoi(inputs, r).years).toHaveLength(20)
@@ -574,7 +626,7 @@ describe('page routes', () => {
       }
     })
 
-    it('round-trips multiple works and the horizon through current and named saves', () => {
+    it('round-trips forecast and buyer splits through current and named saves', () => {
       storage()
       const defaults = { inputs: createDefaultInputs(2026), config: cfg }
       const state = structuredClone(defaults)
@@ -585,10 +637,13 @@ describe('page routes', () => {
           { id: 'two', kind: 'repair', name: '', year: 2, ownerShare: 500 },
         ],
       }
+      state.inputs.coBuying = { enabled: true, upfrontSharePct: 60, monthlySharePct: 50, equitySharePct: 40 }
       saveCurrent(state)
       saveScenario('Synthetic forecast', state)
       expect(loadCurrent(defaults).inputs.forecast).toEqual(state.inputs.forecast)
       expect(listScenarios()[0].inputs.forecast).toEqual(state.inputs.forecast)
+      expect(loadCurrent(defaults).inputs.coBuying).toEqual(state.inputs.coBuying)
+      expect(listScenarios()[0].inputs.coBuying).toEqual(state.inputs.coBuying)
     })
 
     it('keeps mistyped saved work amounts visibly invalid rather than crashing', () => {

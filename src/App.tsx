@@ -3,6 +3,7 @@ import { useCalculator } from './hooks/useCalculator'
 import { InfoContext } from './components/ui/infoContext'
 import { Toolbar } from './components/Toolbar'
 import { Hero } from './components/dashboard/Hero'
+import { CoBuyingCard } from './components/dashboard/CoBuying'
 import { MonthlyCard, TaxCard, UpfrontCard } from './components/dashboard/Cards'
 import { AmortizationCard, CompareCard, LongTermCard } from './components/dashboard/LongTerm'
 import { RoiCard } from './components/dashboard/Roi'
@@ -82,6 +83,7 @@ export default function App() {
                 )}
                 <UpfrontCard result={r} />
                 <MonthlyCard result={r} />
+                <CoBuyingCard calc={calc} />
                 <TaxCard result={r} maxRate={calc.config.incomeTax.maxDeductionRate} />
                 <LongTermCard result={r} durationYears={calc.safeInputs.mortgage.durationYears} />
                 <OwnershipForecast calc={calc} />
