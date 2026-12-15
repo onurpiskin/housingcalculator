@@ -1,6 +1,6 @@
 import type { CalculationResult, Inputs, RunningCategory, TaxConfig } from './types'
 import { eigenwoningforfait } from './tax'
-import { formatEuro, formatNumber, formatPercent } from './format'
+import { formatEuro, formatNumber, formatPercent, formatTaxAdjustment } from './format'
 import { calculateRoi } from './roi'
 import { calculateForecast } from './forecast'
 import { evaluateDeal, SCORE_GREEN, SCORE_RED, type DealCriterionKey } from './deal'
@@ -158,6 +158,16 @@ const ENTRIES = {
     what: 'Net mortgage payment plus all running costs: VvE, local taxes, insurance, maintenance, utilities and ground lease.',
     why: 'Compare this with your current rent or budget. This is the regular year-1 monthly baseline. Major works are separate one-off cash flows, not included here.',
     calc: [`Net mortgage ${eu(r.firstMonth.net)} + running costs ${eu(r.runningMonthlyTotal)} = ${eu(r.totalMonthly)}`],
+  }),
+  'hero.monthlyBeforeTax': ({ r }) => ({
+    title: 'Regular month-one costs before the mortgage tax effect',
+    what: 'The full mortgage payment to the lender plus the month-one equivalent of all entered running costs. No estimated mortgage tax benefit is deducted.',
+    why: 'The bank collects the gross mortgage payment. Running costs are recurring estimates; one-off major works are shown separately in the ownership forecast.',
+    calc: [
+      `Mortgage interest ${eu(r.firstMonth.interest)} + principal ${eu(r.firstMonth.principal)} = lender payment ${eu(r.firstMonth.gross)}`,
+      `Lender payment ${eu(r.firstMonth.gross)} + running costs ${eu(r.runningMonthlyTotal)} = ${eu(r.firstMonth.gross + r.runningMonthlyTotal)} per month before the estimated mortgage tax effect`,
+      `Estimated tax adjustment ${formatTaxAdjustment(r.firstMonth.taxBenefit)}; after-tax equivalent ${eu(r.totalMonthly)}. This does not change the bank debit.`,
+    ],
   }),
   'kpi.totalSpend': ({ i, r }) => ({
     title: 'Total spend over the term',

@@ -26,6 +26,14 @@ export function formatEuro(value: number, decimals: 0 | 2 = 2): string {
   return (decimals === 0 ? euro0 : euro2).format(clean(value, decimals))
 }
 
+/** Shows the cash-flow sign for a tax effect: a benefit reduces costs, extra tax increases them. */
+export function formatTaxAdjustment(taxBenefit: number): string {
+  const value = Number.isFinite(taxBenefit) ? taxBenefit : 0
+  if (value === 0) return formatEuro(0)
+  const amount = formatEuro(Math.abs(value))
+  return value > 0 ? `− ${amount}` : `+ ${amount}`
+}
+
 export function formatNumber(value: number, decimals = 0): string {
   return new Intl.NumberFormat(LOCALE, {
     minimumFractionDigits: decimals,

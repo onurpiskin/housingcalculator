@@ -397,108 +397,109 @@ a {
   font-size: 16px;
 }
 
-.hero__controls {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px 20px;
-  padding: 20px;
+.hero__summary {
   border-radius: var(--radius);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.hero .field__label {
-  color: #c7d1e3;
-}
-
-.hero .field__control {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.12);
-}
-
-.hero .field__control:focus-within {
-  border-color: var(--green);
-  background: rgba(255, 255, 255, 0.09);
-}
-
-.hero .field__input,
-.hero .field__affix {
-  color: #fff;
-}
-
-.hero select.field__input option {
-  color: var(--ink);
-}
-
-.hero .slider {
-  --track: rgba(255, 255, 255, 0.14);
-}
-
-.hero .field__error {
-  color: #ffb4b4;
-}
-
-.hero__kpis {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
-
-.kpi {
-  border-radius: var(--radius);
-  padding: 20px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  padding: 24px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   min-width: 0;
 }
 
-.kpi--accent {
-  background: linear-gradient(160deg, rgba(16, 163, 127, 0.3), rgba(16, 163, 127, 0.1));
-  border-color: rgba(16, 163, 127, 0.45);
-}
-
-.kpi--wide {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-areas: 'label label' 'value sub';
-  column-gap: 20px;
-  align-items: end;
-}
-
-.kpi--wide .kpi__label {
-  grid-area: label;
-}
-
-.kpi--wide .kpi__value {
-  grid-area: value;
-}
-
-.kpi--wide .kpi__sub {
-  grid-area: sub;
-  margin: 0 0 6px;
-}
-
-.kpi__label {
+.hero__summary-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
-  color: #9fb0cc;
-  font-weight: 500;
+  color: #c7d1e3;
+  font-weight: 600;
 }
 
-.kpi__value {
+.hero__summary-total {
+  margin: 4px 0;
   color: #fff;
-  font-size: clamp(24px, 2.4vw, 32px);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  margin: 6px 0 6px;
+  font-size: clamp(32px, 3.3vw, 42px);
+  line-height: 1.15;
+  font-weight: 750;
+  letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
-.kpi__sub {
+.hero__summary-caption,
+.hero__summary-note {
+  color: #aab6cc;
   font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.hero__breakdown {
+  margin: 18px 0 0;
+}
+
+.hero__breakdown > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 13px;
+}
+
+.hero__breakdown dt {
+  min-width: 0;
+  color: #c7d1e3;
+}
+
+.hero__breakdown dd {
+  flex: 0 0 auto;
+  margin: 0;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero__breakdown-detail dt,
+.hero__breakdown-detail dd {
   color: #8e9bb5;
-  line-height: 1.4;
+  font-size: 12px;
+}
+
+.hero__breakdown-total,
+.hero__breakdown-net {
+  font-weight: 700;
+}
+
+.hero__breakdown-net dd {
+  color: #7ce0bb;
+}
+
+.hero__summary-note {
+  margin: 14px 0;
+}
+
+.hero__summary-note a {
+  color: #9de8d0;
+}
+
+.hero__upfront {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  color: #c7d1e3;
+  font-size: 13px;
+}
+
+.hero__upfront strong {
+  color: #fff;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero__upfront span:last-child {
+  grid-column: 1 / -1;
+  color: #8e9bb5;
+  font-size: 12px;
 }
 
 .eyebrow {
@@ -735,7 +736,8 @@ select.field__input {
   line-height: 1.4;
 }
 
-.hero .field__hint {
+.hero__summary {
+  padding: 18px;
   color: #8e9bb5;
 }
 
@@ -1965,15 +1967,12 @@ select.field__input {
     padding: 32px 16px 56px;
   }
 
-  .hero__controls,
-  .hero__kpis,
-  .grid-2 {
-    grid-template-columns: 1fr;
+  .hero__summary {
+    padding: 18px;
   }
 
-  .kpi--wide {
+  .grid-2 {
     grid-template-columns: 1fr;
-    grid-template-areas: 'label' 'value' 'sub';
   }
 
   .layout {
@@ -2013,8 +2012,7 @@ select.field__input {
 
 @media print {
   .topbar,
-  .layout__inputs,
-  .hero__controls {
+  .layout__inputs {
     display: none;
   }
 

@@ -5,7 +5,7 @@ import type { Inputs } from '../../lib/types'
 import { calculate } from '../../lib/calculate'
 import { calculateRoi } from '../../lib/roi'
 import { calculateForecast } from '../../lib/forecast'
-import { formatEuro, formatEuroCompact, formatNumber } from '../../lib/format'
+import { formatEuro, formatEuroCompact, formatNumber, formatTaxAdjustment } from '../../lib/format'
 import { Card, Pill, Term } from '../ui/controls'
 import { NumberField } from '../ui/NumberField'
 import { COLORS } from './colors'
@@ -106,7 +106,7 @@ export function RoiCard({ calc }: { calc: Calculator }) {
             <tbody>
               <tr><td>Mortgage interest</td><td className="num">{formatEuro(cash.grossInterest)}</td></tr>
               <tr><td>Principal repaid (builds equity)</td><td className="num">{formatEuro(cash.principal)}</td></tr>
-              <tr><td>Estimated tax adjustment</td><td className="num">{formatEuro(-cash.taxBenefit || 0)}</td></tr>
+              <tr><td>Estimated tax adjustment</td><td className="num">{formatTaxAdjustment(cash.taxBenefit)}</td></tr>
               <tr><td>Owner-only running costs and ground lease</td><td className="num">{formatEuro(cash.runningCosts)}</td></tr>
               <tr className="row-strong"><td>Total if buying</td><td className="num">{formatEuro(cash.owner)}</td></tr>
               <tr><td>Comparable rent</td><td className="num">{formatEuro(cash.renter)}</td></tr>

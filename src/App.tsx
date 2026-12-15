@@ -55,7 +55,7 @@ export default function App() {
             <Hero calc={calc} />
 
             <div className="layout">
-              <aside className="layout__inputs" aria-label="Calculator inputs">
+              <aside id="calculator-inputs" className="layout__inputs" aria-label="Calculator inputs">
                 <div className="panel-title">
                   <h2>Your inputs</h2>
                   <span className="muted">Saved automatically</span>

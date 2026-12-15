@@ -1,42 +1,10 @@
 import type { Calculator } from '../../hooks/useCalculator'
-import { formatEuro, formatPercent } from '../../lib/format'
-import { NumberField } from '../ui/NumberField'
-import { SelectField } from '../ui/controls'
-import { CITY_OPTIONS } from '../../lib/config'
+import { formatEuro, formatPercent, formatTaxAdjustment } from '../../lib/format'
 import { InfoTip } from '../ui/InfoTip'
 
 export function Hero({ calc }: { calc: Calculator }) {
-  const { inputs, result: r, errors, update, setCity } = calc
-  const price = inputs.property.price
-
-  const kpis = [
-    {
-      label: 'Cash needed upfront',
-      info: 'kpi.cash' as const,
-      value: formatEuro(r.totalCashRequired, 0),
-      sub: `${formatEuro(r.downPayment, 0)} own contribution + ${formatEuro(r.oneTimeTotal, 0)} costs`,
-    },
-    {
-      label: 'Mortgage',
-      info: 'kpi.mortgage' as const,
-      value: formatEuro(r.mortgage, 0),
-      sub: `${formatPercent(r.ltv, 0)} loan-to-value · indicative max ${formatEuro(Math.min(r.affordability.maxByIncome, r.affordability.maxByValue), 0)}`,
-    },
-    {
-      label: 'Mortgage repayment in month 1',
-      info: 'm.gross' as const,
-      value: formatEuro(r.firstMonth.gross, 0),
-      sub: `${formatEuro(r.firstMonth.interest, 0)} interest + ${formatEuro(r.firstMonth.principal, 0)} principal. ${formatEuro(r.firstMonth.net, 0)} after estimated tax.`,
-      href: '#mortgage-schedule',
-    },
-    {
-      label: 'Total monthly cost',
-      info: 'kpi.totalMonthly' as const,
-      value: formatEuro(r.totalMonthly, 0),
-      sub: `Including ${formatEuro(r.runningMonthlyTotal, 0)} running costs`,
-      accent: true,
-    },
-  ]
+  const { result: r } = calc
+  const monthlyBeforeTax = r.firstMonth.gross + r.runningMonthlyTotal
 
   return (
     <section className="hero">
@@ -45,63 +13,56 @@ export function Hero({ calc }: { calc: Calculator }) {
           <div className="eyebrow eyebrow--light">Amsterdam apartment calculator · rules {calc.config.year}</div>
           <h1>What will this apartment really cost you?</h1>
           <p>
-            Enter a price and see the cash you need, your gross and net mortgage payment, the estimated tax benefit and
-            the full monthly cost of owning the home.
+            See the cash needed upfront and a clear month-one cost breakdown. Change your assumptions in the calculator below.
           </p>
-          <div className="hero__controls">
-            <NumberField
-              label="Purchase price" info="property.price"
-              unit="euro"
-              value={price}
-              error={errors['property.price']}
-              onChange={(v) => update('property', { price: v })}
-              slider={{ min: 150_000, max: 2_000_000, step: 5_000 }}
-            />
-            <NumberField
-              label="Own contribution" info="mortgage.downPayment"
-              unit="euro"
-              value={inputs.mortgage.downPayment}
-              error={errors['mortgage.downPayment']}
-              onChange={(v) => update('mortgage', { downPayment: v })}
-              slider={{ min: 0, max: Math.max(Math.min(price, 2_000_000), 1), step: 1_000 }}
-            />
-            <NumberField
-              label="Interest rate" info="mortgage.rate"
-              unit="percent"
-              decimals={2}
-              value={inputs.mortgage.interestRatePct}
-              error={errors['mortgage.interestRatePct']}
-              onChange={(v) => update('mortgage', { interestRatePct: v })}
-              slider={{ min: 1, max: 7, step: 0.05 }}
-            />
-            <SelectField label="Location" info="property.city" value={inputs.property.city} options={CITY_OPTIONS} onChange={setCity} />
-          </div>
         </div>
-        <div className="hero__kpis" aria-live="polite">
-          {kpis.map((k) => (
-            <div key={k.label} className={`kpi${k.accent ? ' kpi--accent' : ''}`}>
-              <div className="kpi__label">
-                {k.label}
-                <InfoTip k={k.info} />
-              </div>
-              <div className="kpi__value">{k.value}</div>
-              <div className="kpi__sub">{k.sub}</div>
-              {k.href && <a className="kpi__sub" href={k.href}>View the monthly schedule</a>}
-            </div>
-          ))}
-          <div className="kpi kpi--wide">
-            <div className="kpi__label">
-              Total spend over {inputs.mortgage.durationYears} years
-              <InfoTip k="kpi.totalSpend" />
-            </div>
-            <div className="kpi__value">{formatEuro(r.totals.totalSpend, 0)}</div>
-            <div className="kpi__sub">
-              Upfront cash, net mortgage payments ({formatEuro(r.totals.interest, 0)} interest) and running costs at
-              today&apos;s prices, plus {formatEuro(r.totals.majorWorks, 0)} projected major works within the mortgage term.
-              See the ownership forecast for later works.
-            </div>
+
+        <section className="hero__summary" aria-label="Estimated month-one housing costs">
+          <div className="hero__summary-label">
+            Regular monthly outflow before estimated tax effect
+            <InfoTip k="hero.monthlyBeforeTax" />
           </div>
-        </div>
+          <div className="hero__summary-total">{formatEuro(monthlyBeforeTax)}</div>
+          <div className="hero__summary-caption">Month-one mortgage payment plus monthly equivalents of running costs</div>
+
+          <dl className="hero__breakdown">
+            <div>
+              <dt>Mortgage paid to lender</dt>
+              <dd>{formatEuro(r.firstMonth.gross)}</dd>
+            </div>
+            <div className="hero__breakdown-detail">
+              <dt>Interest {formatEuro(r.firstMonth.interest)} + principal {formatEuro(r.firstMonth.principal)}</dt>
+              <dd>{formatPercent(r.ltv, 0)} LTV</dd>
+            </div>
+            <div>
+              <dt>Running costs</dt>
+              <dd>{formatEuro(r.runningMonthlyTotal)}</dd>
+            </div>
+            <div className="hero__breakdown-total">
+              <dt>Regular costs before tax effect</dt>
+              <dd>{formatEuro(monthlyBeforeTax)}</dd>
+            </div>
+            <div>
+              <dt>Estimated monthly tax adjustment</dt>
+              <dd>{formatTaxAdjustment(r.firstMonth.taxBenefit)}</dd>
+            </div>
+            <div className="hero__breakdown-net">
+              <dt>After estimated mortgage tax effect</dt>
+              <dd>{formatEuro(r.totalMonthly)}</dd>
+            </div>
+          </dl>
+
+          <p className="hero__summary-note">
+            The lender still collects the full mortgage payment. A negative tax adjustment is an estimated benefit, not a guaranteed refund.
+            One-off major works are not monthly costs. <a href="#monthly-costs">See the full monthly breakdown</a>.
+          </p>
+
+          <div className="hero__upfront">
+            <span>Cash needed upfront</span>
+            <strong>{formatEuro(r.totalCashRequired, 0)}</strong>
+            <span>{formatEuro(r.downPayment, 0)} own contribution + {formatEuro(r.oneTimeTotal, 0)} purchase costs</span>
+          </div>
+        </section>
       </div>
     </section>
   )

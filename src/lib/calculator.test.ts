@@ -7,7 +7,7 @@ import { calculateRoi } from './roi'
 import { calculateForecast, projectMajorWorks } from './forecast'
 import { evaluateDeal } from './deal'
 import { TAX_CONFIG_2026, createDefaultInputs } from './config'
-import { formatEuro, formatNumber, parseNumber } from './format'
+import { formatEuro, formatNumber, formatTaxAdjustment, parseNumber } from './format'
 import { sanitizeInputs, validateInputs } from './validate'
 import { listScenarios, loadCurrent, mergeWithDefaults, saveCurrent, saveScenario } from './storage'
 import type { Inputs } from './types'
@@ -118,7 +118,22 @@ describe('calculate', () => {
     expect(r.totalCashRequired).toBeCloseTo(r.downPayment + r.oneTimeTotal)
     expect(r.firstMonth.net).toBeCloseTo(r.firstMonth.gross - r.tax.annualBenefitYear1 / 12)
     expect(r.totalMonthly).toBeCloseTo(r.firstMonth.net + r.runningMonthlyTotal)
+    const grossMonthlyHousingCost = r.firstMonth.gross + r.runningMonthlyTotal
+    expect(grossMonthlyHousingCost - r.firstMonth.taxBenefit).toBeCloseTo(r.totalMonthly)
+    expect(grossMonthlyHousingCost).toBeGreaterThan(r.totalMonthly)
     expect(r.totals.principal).toBeCloseTo(585_000, 4)
+  })
+
+  it('shows additional own-home tax as a positive monthly adjustment, not as a benefit', () => {
+    const inputs = withInputs((i) => {
+      i.mortgage.downPayment = i.property.price
+      i.property.wozValue = 650_000
+    })
+    const r = calculate(inputs, cfg)
+    expect(r.firstMonth.taxBenefit).toBeLessThan(0)
+    const grossMonthlyHousingCost = r.firstMonth.gross + r.runningMonthlyTotal
+    expect(r.totalMonthly).toBeCloseTo(grossMonthlyHousingCost - r.firstMonth.taxBenefit)
+    expect(r.totalMonthly).toBeGreaterThan(grossMonthlyHousingCost)
   })
 
   it('includes ground lease canon after the buy-off ends', () => {
@@ -162,6 +177,9 @@ describe('validation and formatting', () => {
 
   it('formats and parses Dutch numbers', () => {
     expect(formatEuro(450_000).replace(/\s/g, ' ')).toBe('€ 450.000,00')
+    expect(formatTaxAdjustment(641.46).replace(/\s/g, ' ')).toBe('− € 641,46')
+    expect(formatTaxAdjustment(-20).replace(/\s/g, ' ')).toBe('+ € 20,00')
+    expect(formatTaxAdjustment(0)).toBe(formatEuro(0))
     expect(parseNumber('450.000,50')).toBe(450_000.5)
     expect(parseNumber('€ 1.250.000')).toBe(1_250_000)
     expect(parseNumber('3,9')).toBe(3.9)

@@ -1,7 +1,7 @@
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import type { CalculationResult, Inputs, TaxConfig } from './types'
-import { formatEuro, formatNumber, formatPercent } from './format'
+import { formatEuro, formatNumber, formatPercent, formatTaxAdjustment } from './format'
 import { CITY_OPTIONS, PROPERTY_TYPE_OPTIONS } from './config'
 import { calculateRoi } from './roi'
 import { evaluateDeal } from './deal'
@@ -11,7 +11,7 @@ import { calculateForecast, WORK_OPTIONS } from './forecast'
 const pdfText = (s: string) =>
   s
     .replace(/[\u00a0\u202f]/g, ' ')
-    .replace(/[–—]/g, '-')
+    .replace(/[–—−]/g, '-')
     .replace(/²/g, '2')
 
 const eur = (v: number, d: 0 | 2 = 2) => pdfText(formatEuro(v, d))
@@ -126,7 +126,7 @@ export function buildPdf(inputs: Inputs, result: CalculationResult, config: TaxC
       ['Mortgage interest', eur(result.firstMonth.interest), eur(y1.interest)],
       ['Principal repaid', eur(result.firstMonth.principal), eur(y1.principal)],
       ['Gross bank payment', eur(result.firstMonth.gross), eur(y1.payment)],
-      ['Estimated tax adjustment', eur(-result.firstMonth.taxBenefit || 0), eur(-y1.taxBenefit || 0)],
+      ['Estimated tax adjustment', pdfText(formatTaxAdjustment(result.firstMonth.taxBenefit)), pdfText(formatTaxAdjustment(y1.taxBenefit))],
       ['Net mortgage payment', eur(result.firstMonth.net), eur(y1.netPayment)],
       ...result.runningItems.map((i) => [pdfText(i.label), eur(i.monthly), eur(i.annual)]),
       ['Total', eur(result.totalMonthly), eur(y1.netPayment + result.runningMonthlyTotal * 12)],

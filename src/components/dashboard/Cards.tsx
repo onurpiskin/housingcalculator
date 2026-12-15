@@ -1,7 +1,7 @@
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import { useState } from 'react'
 import type { CalculationResult, RunningCategory } from '../../lib/types'
-import { formatEuro, formatPercent } from '../../lib/format'
+import { formatEuro, formatPercent, formatTaxAdjustment } from '../../lib/format'
 import { Card, Pill, Segmented, Term } from '../ui/controls'
 import { InfoTip } from '../ui/InfoTip'
 import { CATEGORY_INFO, ONE_TIME_INFO, RUNNING_INFO } from '../../lib/explanations'
@@ -108,6 +108,7 @@ export function MonthlyCard({ result: r }: { result: CalculationResult }) {
 
   return (
     <Card
+      id="monthly-costs"
       eyebrow="Monthly costs"
       title="What owning it costs"
       subtitle="Compare month 1 with the full first year. Yearly bills are spread over 12 months in the monthly view."
@@ -137,7 +138,7 @@ export function MonthlyCard({ result: r }: { result: CalculationResult }) {
             </PieChart>
           </ResponsiveContainer>
           <div className="donut__center">
-            <div className="donut__label">Total per {period}</div>
+            <div className="donut__label">After estimated mortgage tax effect per {period}</div>
             <div className="donut__value">{formatEuro(total, 0)}</div>
           </div>
         </div>
@@ -165,7 +166,7 @@ export function MonthlyCard({ result: r }: { result: CalculationResult }) {
           <tr><td><Term info="m.interest">Interest</Term></td><td className="num">{formatEuro(r.firstMonth.interest)}</td><td className="num">{formatEuro(y1.interest)}</td></tr>
           <tr><td><Term info="m.principal">Principal repayment</Term></td><td className="num">{formatEuro(r.firstMonth.principal)}</td><td className="num">{formatEuro(y1.principal)}</td></tr>
           <tr className="row-strong"><td><Term info="m.gross">Gross mortgage payment</Term></td><td className="num">{formatEuro(r.firstMonth.gross)}</td><td className="num">{formatEuro(y1.payment)}</td></tr>
-          <tr><td><Term info="m.taxBenefit">Estimated tax adjustment</Term></td><td className="num">{formatEuro(-r.firstMonth.taxBenefit || 0)}</td><td className="num">{formatEuro(-y1.taxBenefit || 0)}</td></tr>
+          <tr><td><Term info="m.taxBenefit">Estimated tax adjustment</Term></td><td className="num">{formatTaxAdjustment(r.firstMonth.taxBenefit)}</td><td className="num">{formatTaxAdjustment(y1.taxBenefit)}</td></tr>
           <tr className="row-strong"><td><Term info="m.net">Net mortgage payment</Term></td><td className="num">{formatEuro(r.firstMonth.net)}</td><td className="num">{formatEuro(y1.netPayment)}</td></tr>
         </tbody>
         <thead>
